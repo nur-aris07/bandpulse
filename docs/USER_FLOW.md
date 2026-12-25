@@ -2,7 +2,7 @@
 ## English Proficiency Self-Assessment Tracker
 
 - **Versi Dokumen:** 1.0
-- **Acuan:** `docs/PRD_English_Assessment_Tracker.md` (v2.0) & `docs/DATABASE.md` (v1.0)
+- **Acuan:** `docs/PRD.md` (v2.0) & `docs/DATABASE.md` (v1.0)
 - **Model Pelaksanaan:** Single-user, *offline-first* (SQLite lokal), *desktop-first* & *responsive mobile*, *continuous 7-stage multi-cycle*
 
 ---
@@ -59,6 +59,11 @@ flowchart TD
   1. Pengguna mengisi nama tampilan, target IELTS (default `6.5`), target CEFR (default `B2`), bidang S2, dan *cooldown* EF SET (default `90` hari).
   2. Sistem menyimpan profil dan mengarahkan ke **Dashboard**.
 - **Output DB:** `user_profiles`.
+
+### Patch Konsistensi User Flow (v1.1)
+- **Onboarding & Profil `id = 1`:** Karena `user_profiles` memakai `CHECK (id = 1)` dan `DefaultProfileSeeder`, alur onboarding mengedit profil default (`id = 1`) bila belum dikonfigurasi, bukan membuat baris baru.
+- **Konsistensi Penomoran:** Workspace eksekusi aktif mencakup `Stage 0–6` (checklist & 6 sesi bukti/latihan), sedangkan `Stage 7` masuk ke area **Diagnostic Report**.
+- **Autosave & Restore Error State:** Jika request `/autosave` gagal (timeout/offline), pertahankan draf di memori lokal/browser, tampilkan status *unsaved/retry*, dan cegah penimpaan DB saat restore tanpa *safety snapshot*.
 
 ### 3.2 Pembuatan Cycle Baru & Rotasi Bank Soal
 - **Trigger:** Klik **Start New Cycle** di Dashboard.
@@ -123,3 +128,8 @@ flowchart TD
 - **Terputus di Tengah Timer:** Status *pause* dan `timer_remaining_seconds` tersimpan di `stage_logs`; saat kembali, pengguna memilih **Resume** tanpa kehilangan draf.
 - **Data Tidak Lengkap saat Generate Report:** Sistem menampilkan *warning* per bagian yang kosong (misal: Speaking tanpa audio) tetapi tetap mengizinkan pembuatan draf laporan diagnostik dengan label kelengkapan.
 - **Akses Mobile:** *Editor* Writing menyarankan orientasi *landscape* atau layar lebar, sementara *error tagging* (`L01–L09`, `R01–R09`), *self-rating* Stage 6, dan pembacaan laporan 9 bagian dioptimalkan untuk *one-hand scroll*.
+
+### Patch Konsistensi User Flow (v1.1)
+- **Onboarding & Profil `id = 1`:** Karena `user_profiles` memakai `CHECK (id = 1)` dan `DefaultProfileSeeder`, alur onboarding mengedit profil default (`id = 1`) bila belum dikonfigurasi, bukan membuat baris baru.
+- **Konsistensi Penomoran:** Workspace eksekusi aktif mencakup `Stage 0–6` (checklist & 6 sesi bukti/latihan), sedangkan `Stage 7` masuk ke area **Diagnostic Report**.
+- **Autosave & Restore Error State:** Jika request `/autosave` gagal (timeout/offline), pertahankan draf di memori lokal/browser, tampilkan status *unsaved/retry*, dan cegah penimpaan DB saat restore tanpa *safety snapshot*.

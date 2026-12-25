@@ -2,7 +2,7 @@
 ## English Proficiency Self-Assessment Tracker (Continuous S2 Diagnostic App)
 
 - **Versi Dokumen:** 2.0 (Finalized)
-- **Status:** Siap dijadikan acuan `DATABASE.md`, `USER_FLOW.md`, dan `TASKS.md`
+- **Status:** Acuan `DATABASE.md`, `USER_FLOW.md`, dan `TRD.md`
 - **Model Pelaksanaan:** Continuous 7-Stage Diagnostic Assessment (±390 menit / 6,5 jam waktu aktif, tanpa pembagian hari)
 - **Target Orientasi:** Persiapan kuliah S2 (target awal: IELTS Academic 6.5 & CEFR B2)
 - **Arsitektur Penyimpanan:** Aplikasi web *desktop-first* & *responsive mobile* dengan database SQLite lokal (*offline-first*, single-user)
@@ -93,6 +93,11 @@ Aplikasi ini mengikuti **Final Roadmap (7 Tahap Berkelanjutan)** dengan estimasi
 - **Grammar & Vocabulary Mapping:** Komponen yang tidak muncul pada sampel wajib berstatus **belum terukur** (bukan dianggap lemah/0).
 - **Rotasi Bank Soal:** Sistem memprioritaskan set/soal yang belum dipakai pada *cycle* sebelumnya; jika seluruh set sudah terpakai, tampilkan peringatan eksplisit sebelum rotasi ulang.
 - **Pengingat EF SET:** Tampilkan notifikasi *cooldown* 90 hari saat memulai *cycle* baru untuk Stage 1.
+
+### Tambahan Standarisasi (v2.1 Patch)
+- **Aturan Retake per Cycle:** 1 cycle = 1 percobaan per `skill` (`listening`, `reading`) dan per `task_type` (`task_1`, `task_2`), selaras dengan constraint `UNIQUE` di `DATABASE.md`. Jika perlu mengulang, buat cycle baru.
+- **Pembulatan Estimasi Band:** Bulatkan estimasi band ke kelipatan `0.5` terdekat (`.25` naik ke `.5`, `.75` naik ke `.0` berikutnya). Seluruh hasil konversi `X/40` wajib menampilkan label *estimasi diagnostik* dan catatan perbedaan *cut-score*.
+- **Backup & Restore Guard:** Restore file SQLite wajib membuat *safety snapshot* dari database aktif sebelum menimpa, serta menolak path di luar direktori backup/arsip yang diizinkan.
 
 ---
 

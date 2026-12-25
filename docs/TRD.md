@@ -3,7 +3,7 @@
 ## BandPulse — Continuous S2 English Self-Assessment Tracker
 
 * **Versi Dokumen:** 1.0
-* **Acuan:** `docs/PRD_English_Assessment_Tracker.md` (v2.0), `docs/DATABASE.md` (v1.0), `docs/USER_FLOW.md` (v1.0), `docs/DESIGN.md` (v1.0)
+* **Acuan:** `docs/PRD.md` (v2.0), `docs/DATABASE.md` (v1.0), `docs/USER_FLOW.md` (v1.0), `docs/DESIGN.md` (v1.0)
 * **Framework Utama:** Laravel 13 (PHP 8.3+/8.4+)
 * **Frontend Stack:** Blade + Tailwind CSS + Alpine.js (tanpa integrasi AI API di tahap ini)
 * **Database & Runtime:** SQLite 3 lokal (`database/database.sqlite`), dijalankan via `php artisan serve`
@@ -31,6 +31,11 @@ Untuk aplikasi *single-user* berbasis `php artisan serve` dengan SQLite:
 3. **Sediakan dua opsi di UI:**
    * *Local Reference / Path Note* (paling ringan: mencatat lokasi folder/file di laptop agar tidak menduplikasi audio besar).
    * *Optional Local Upload* (menyalin file ke `storage/app/private` dengan validasi ekstensi & batas ukuran wajar, misalnya `.png/.jpg/.webp` untuk *screenshot* dan `.m4a/.mp3/.wav/.ogg` untuk audio).
+
+### Patch Konsistensi TRD (v1.1)
+- **Batas Controller Stage vs Report:** `StageRunnerController` menangani alur eksekusi `Stage 0–6`; `DiagnosticReportController` menangani tampilan, generate, dan ekspor `Stage 7`.
+- **Fallback `archive_root_path`:** Jika `user_profiles.archive_root_path` kosong, gunakan `storage/app/private/bandpulse/evidence/`. Jika terisi, validasi path agar tidak keluar dari batas direktori lokal yang diizinkan (anti path traversal).
+- **Perintah Verifikasi Repo:** Sesuaikan perintah lint/test dengan dependensi terpasang di `composer.json` dan `package.json` (contoh: `php artisan test`, Pint jika tersedia, `npm run build`).
 
 ### 2.2 Integritas Data & Offline-First di Laravel 13 + SQLite
 * **WAL Mode & Busy Timeout:** Aktifkan `PRAGMA journal_mode = WAL;` dan `PRAGMA foreign_keys = ON;` pada koneksi SQLite untuk meminimalkan *database locked* saat *autosave* + *timer* berjalan.
@@ -145,6 +150,11 @@ storage/
   3. `php artisan serve`
 * **Tanpa Auth Middleware Wajib:** Karena *single-user* lokal, seluruh *route* dapat berjalan langsung dengan *session* lokal (opsional *PIN/lock screen* ringan di masa depan bila diperlukan).
 
+### Patch Konsistensi TRD (v1.1)
+- **Batas Controller Stage vs Report:** `StageRunnerController` menangani alur eksekusi `Stage 0–6`; `DiagnosticReportController` menangani tampilan, generate, dan ekspor `Stage 7`.
+- **Fallback `archive_root_path`:** Jika `user_profiles.archive_root_path` kosong, gunakan `storage/app/private/bandpulse/evidence/`. Jika terisi, validasi path agar tidak keluar dari batas direktori lokal yang diizinkan (anti path traversal).
+- **Perintah Verifikasi Repo:** Sesuaikan perintah lint/test dengan dependensi terpasang di `composer.json` dan `package.json` (contoh: `php artisan test`, Pint jika tersedia, `npm run build`).
+
 ---
 
 ## 5. Kontrak Route & Endpoint Utama
@@ -163,6 +173,11 @@ storage/
 | `GET` | `/question-bank` | `QuestionBankController@index` | Kelola set soal & riwayat rotasi |
 | `GET` | `/settings` | `ProfileSettingsController@index` | Konfigurasi target S2 & *cooldown* |
 | `POST` | `/backups/sqlite` | `BackupController@create` | Salin `database.sqlite` ke `storage/app/private/bandpulse/backups/` |
+
+### Patch Konsistensi TRD (v1.1)
+- **Batas Controller Stage vs Report:** `StageRunnerController` menangani alur eksekusi `Stage 0–6`; `DiagnosticReportController` menangani tampilan, generate, dan ekspor `Stage 7`.
+- **Fallback `archive_root_path`:** Jika `user_profiles.archive_root_path` kosong, gunakan `storage/app/private/bandpulse/evidence/`. Jika terisi, validasi path agar tidak keluar dari batas direktori lokal yang diizinkan (anti path traversal).
+- **Perintah Verifikasi Repo:** Sesuaikan perintah lint/test dengan dependensi terpasang di `composer.json` dan `package.json` (contoh: `php artisan test`, Pint jika tersedia, `npm run build`).
 
 ---
 

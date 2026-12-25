@@ -2,7 +2,7 @@
 ## English Proficiency Self-Assessment Tracker (Continuous S2 Diagnostic App)
 
 - **Versi Dokumen:** 1.0
-- **Acuan:** `docs/PRD_English_Assessment_Tracker.md` (v2.0), `docs/DATABASE.md` (v1.0), `docs/USER_FLOW.md` (v1.0), dan *visual prototypes* (Dashboard, Stage 4 Writing, Stage 6 Academic Readiness, Stage 7 Diagnostic Report)
+- **Acuan:** `docs/PRD.md` (v2.0), `docs/DATABASE.md` (v1.0), `docs/USER_FLOW.md` (v1.0), dan *visual prototypes* (Dashboard, Stage 4 Writing, Stage 6 Academic Readiness, Stage 7 Diagnostic Report)
 - **Pendekatan:** *Desktop-first* & *responsive mobile*, *offline-first* (SQLite lokal), *single-user*
 - **Bahasa Antarmuka:** Bahasa Indonesia (dengan istilah resmi IELTS/CEFR & kode diagnostik seperti `L01–L09`, `R01–R09`, `TR`, `CC`, `LR`, `GRA`, `FC`, `P`)
 
@@ -59,6 +59,11 @@
 - **Bottom Navigation Bar:** 4–5 tab utama (`Roadmap`, `Runner`, `Errors`, `Report`, `More`).
 - **Workspace Adaptation:** *Split-pane* berubah menjadi *tabbed view* (`Prompt` / `Editor` / `Checklist`) agar tidak saling berdesakan.
 
+### Patch Konsistensi Design System (v1.1)
+- **Sinkronisasi Navigasi:** Samakan label menu utama dengan 5 area di `USER_FLOW.md` (Dashboard & Cycle Tracker, Stage Runner 0–6, Question Bank, Diagnostic Report Stage 7, Settings & Backup).
+- **Override Band & Guardrail Badge:** Toggle *override* wajib mengunci input alasan sebelum simpan; badge `partial_transcript_only` / `needs_audio_review` pada Speaking wajib tampil berdampingan dengan skor parsial.
+- **Print / PDF Guardrail:** Sediakan aturan `@media print` agar ekspor cetak Stage 7 memakai latar terang berteks gelap (`#0F172A` / `#FFFFFF`) dan menyembunyikan tombol navigasi/timer.
+
 ---
 
 ## 5. Screen-by-Screen Prototype Specifications
@@ -106,9 +111,19 @@
 - **Cooldown Notice:** Banner peringatan non-blocking untuk aturan re-sertifikasi EF SET 90 hari.
 - **Empty / Incomplete State:** Menjelaskan bagian mana yang belum terisi tanpa memblokir ekspor draf diagnostik (disertai label kelengkapan).
 
+### Patch Konsistensi Design System (v1.1)
+- **Sinkronisasi Navigasi:** Samakan label menu utama dengan 5 area di `USER_FLOW.md` (Dashboard & Cycle Tracker, Stage Runner 0–6, Question Bank, Diagnostic Report Stage 7, Settings & Backup).
+- **Override Band & Guardrail Badge:** Toggle *override* wajib mengunci input alasan sebelum simpan; badge `partial_transcript_only` / `needs_audio_review` pada Speaking wajib tampil berdampingan dengan skor parsial.
+- **Print / PDF Guardrail:** Sediakan aturan `@media print` agar ekspor cetak Stage 7 memakai latar terang berteks gelap (`#0F172A` / `#FFFFFF`) dan menyembunyikan tombol navigasi/timer.
+
 ---
 
 ## 7. Accessibility & Quality Guardrails
 - **Kontras:** Memenuhi standar WCAG AA (`>= 4.5:1` untuk teks normal).
 - **Keyboard Support:** Fokus *keyboard* terlihat jelas pada seluruh tombol, *radio scale* 1–5, dan editor; shortcut `Ctrl/Cmd+S` memicu penyimpanan manual selain *autosave*.
 - **Anti-Distortion:** Tidak ada *auto-capitalization/rewrite* pada *raw answer* Writing dan *raw transcript* Speaking.
+
+### Patch Konsistensi Design System (v1.1)
+- **Sinkronisasi Navigasi:** Samakan label menu utama dengan 5 area di `USER_FLOW.md` (Dashboard & Cycle Tracker, Stage Runner 0–6, Question Bank, Diagnostic Report Stage 7, Settings & Backup).
+- **Override Band & Guardrail Badge:** Toggle *override* wajib mengunci input alasan sebelum simpan; badge `partial_transcript_only` / `needs_audio_review` pada Speaking wajib tampil berdampingan dengan skor parsial.
+- **Print / PDF Guardrail:** Sediakan aturan `@media print` agar ekspor cetak Stage 7 memakai latar terang berteks gelap (`#0F172A` / `#FFFFFF`) dan menyembunyikan tombol navigasi/timer.

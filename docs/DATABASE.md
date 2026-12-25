@@ -2,7 +2,7 @@
 ## English Proficiency Self-Assessment Tracker
 
 - **Versi Dokumen:** 1.0
-- **Acuan:** `docs/PRD_English_Assessment_Tracker.md` (v2.0)
+- **Acuan:** `docs/PRD.md` (v2.0)
 - **Engine:** SQLite 3 (lokal, *offline-first*, single-user)
 - **Prinsip Utama:** *Foreign keys* aktif (`PRAGMA foreign_keys = ON;`), *multi-cycle versioning*, pemisahan bukti asli dari hasil evaluasi, dan rotasi bank soal tanpa mengulang set pada siklus berurutan.
 
@@ -327,3 +327,20 @@ CREATE INDEX IF NOT EXISTS idx_grammar_vocab_cycle ON grammar_vocabulary_mapping
    `composite_writing = (task1_band * 1 + task2_band * 2) / 3`
    dengan masing-masing tugas dihitung dari rata-rata `score_tr`, `score_cc`, `score_lr`, `score_gra` (atau `override_band` jika diisi).
 4. **Cooldown EF SET:** Bandingkan `MAX(efset_results.taken_at)` dengan tanggal mulai siklus baru; jika selisih `< efset_cooldown_days`, tampilkan peringatan non-blocking.
+
+---
+
+## 6. Catatan Implementasi Migrasi Laravel & Runtime SQLite
+
+- **Urutan Migrasi Wajib:** Buat `question_sets` dan `question_items` terlebih dahulu sebelum `writing_attempts` dan `speaking_attempts` (karena FK `question_set_id`).
+- **PRAGMA di Runtime:** Jangan mengandalkan `PRAGMA` di dalam file SQL mentah saja; aktifkan `foreign_keys = ON`, `journal_mode = WAL`, dan `busy_timeout` pada koneksi/boot aplikasi Laravel.
+- **Pelacakan Stage 0:** `assessment_cycles.current_stage` mengizinkan `0..7`, sedangkan `stage_logs.stage_number` terbatas `1..7`. Status checklist Stage 0 dicatat di `stage0_checklists`.
+
+## 7. Katalog Kode Baku (Single Source of Truth Seeder)
+
+| Domain | Kode / Key | Makna Singkat |
+| :--- | :--- | :--- |
+| **Listening Error (`L01–L09`)** | `L01`–`L09` | Distractor, aksen/kecepatan, spelling/angka, kosakata, transisi topik, lupa konteks, salah baca instruksi, kelelahan, tidak terjawab |
+| **Reading Error (`R01–R09`)** | `R01`–`R09` | Trap *True/False/Not Given*, sinonim/paraphrase, *time management*, *skimming/scanning* meleset, rujukan pronoun, distractor judul, kelelahan, tidak terjawab |
+| **Grammar Keys** | `tenses_aspect`, `agreement_articles`, `clauses_conditionals`, `passive_voice`, `punctuation_syntax` | Dipakai konsisten di `grammar_vocabulary_mappings.component_key` (`domain = 'grammar'`) |
+| **Vocabulary Keys** | `academic_lexicon`, `collocations`, `register_tone`, `word_formation`, `paraphrase_range` | Dipakai konsisten di `grammar_vocabulary_mappings.component_key` (`domain = 'vocabulary'`) |
