@@ -7,12 +7,14 @@
 <div class="flex flex-col gap-6">
     {{-- Onboarding Panel (if profile id=1 not yet configured) --}}
     @if (! $profile->is_onboarded)
-        <section class="rounded-xl bg-bg-surface border border-accent-secondary/40 p-5">
-            <div class="flex items-center gap-3">
-                <img src="{{ asset('images/brand/bandpulse-primary-brandmark-dark.webp') }}" alt="BandPulse" loading="lazy" width="56" height="56" class="h-14 w-14 rounded-xl object-cover shrink-0 border border-border-subtle">
+        <section class="surface-card rounded-xl bg-bg-surface border border-accent-secondary/40 p-5">
+            <div class="flex items-center gap-3.5">
+                <div class="h-14 w-14 rounded-xl border border-white/10 ring-1 ring-inset ring-white/5 bg-bg-elevated/80 p-1 overflow-hidden shrink-0">
+                    <img src="{{ asset('images/brand/bandpulse-primary-brandmark-dark.webp') }}" alt="BandPulse" loading="lazy" width="56" height="56" class="h-full w-full rounded-lg object-cover">
+                </div>
                 <div>
                     <h2 class="text-base font-semibold text-text-primary">Selamat Datang di BandPulse — Atur Target S2 Anda</h2>
-                    <p class="text-xs text-text-secondary mt-1">Seluruh data tersimpan lokal di SQLite (offline-first). Lengkapi profil default sebelum memulai Cycle #1.</p>
+                    <p class="text-xs text-text-secondary mt-1">Seluruh data tersimpan lokal di perangkat Anda (offline-first). Lengkapi profil default sebelum memulai Cycle #1.</p>
                 </div>
             </div>
             <form action="{{ route('settings.profile.update') }}" method="POST" class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -24,7 +26,7 @@
                 </div>
                 <div>
                     <label class="block text-xs text-text-secondary mb-1">Target IELTS</label>
-                    <input type="number" step="0.5" min="0" max="9" name="target_ielts" value="{{ old('target_ielts', $profile->target_ielts) }}" required class="w-full rounded-lg px-3 py-2 text-sm tabular-nums">
+                    <input type="number" step="0.5" min="0" max="9" name="target_ielts" value="{{ number_format((float) old('target_ielts', $profile->target_ielts), 1, '.', '') }}" required class="w-full rounded-lg px-3 py-2 text-sm tabular-nums">
                 </div>
                 <div>
                     <label class="block text-xs text-text-secondary mb-1">Target CEFR</label>
@@ -58,7 +60,7 @@
         </x-guardrail-banner>
     @endif
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {{-- Main Column --}}
         <div class="lg:col-span-8 flex flex-col gap-5">
             @if ($activeCycle)
@@ -67,15 +69,19 @@
                     $pct = (int) round(($completedCount / 7) * 100);
                     $remainingMinutes = $activeCycle->remainingPlannedMinutes();
                     $stage0Checked = $activeCycle->stage0Checklists->where('is_checked', true)->count();
+                    $nextStage = $activeCycle->nextActionableStage();
+                    $nextStageUrl = $nextStage >= 7
+                        ? route('reports.show', $activeCycle)
+                        : route('stages.show', ['cycle' => $activeCycle, 'stage' => $nextStage]);
                 @endphp
-                <section class="rounded-xl bg-bg-surface border border-border-subtle p-5">
+                <section class="surface-card h-full rounded-xl bg-bg-surface p-5">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <div class="text-xs text-accent-secondary font-medium uppercase tracking-wide">Cycle #{{ $activeCycle->cycle_number }} — In Progress</div>
                             <h1 class="text-xl font-semibold text-text-primary mt-0.5">{{ $activeCycle->title }}</h1>
                         </div>
-                        <a href="{{ route('stages.show', ['cycle' => $activeCycle, 'stage' => min(6, $activeCycle->current_stage)]) }}" class="rounded-lg bg-accent-primary px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
-                            Lanjutkan Stage {{ $activeCycle->current_stage }}
+                        <a href="{{ $nextStageUrl }}" class="rounded-lg bg-accent-primary px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
+                            Lanjutkan Stage {{ $nextStage }}
                         </a>
                     </div>
 
@@ -99,8 +105,9 @@
                     <div class="mt-4 flex flex-col gap-2.5">
                         @foreach ($activeCycle->stageLogs as $log)
                             @php
-                                $unlocked = $log->stage_number <= $activeCycle->current_stage;
                                 $isStage7 = $log->stage_number === 7;
+                                $coreDone = $activeCycle->areCoreStagesCompleted();
+                                $unlocked = $isStage7 ? $coreDone : ($log->stage_number <= max($activeCycle->current_stage, $nextStage));
                                 $stageUrl = $isStage7
                                     ? route('reports.show', $activeCycle)
                                     : route('stages.show', [$activeCycle, $log->stage_number]);
@@ -110,7 +117,7 @@
                                     <div class="text-sm font-medium text-text-primary">Stage {{ $log->stage_number }} — {{ $log->stage_name }}</div>
                                     <div class="text-xs text-text-muted tabular-nums">Estimasi {{ $log->planned_minutes }} mnt • Status: {{ $log->status }}</div>
                                 </div>
-                                @if ($unlocked || $isStage7)
+                                @if ($unlocked)
                                     <a href="{{ $stageUrl }}" class="rounded-md px-3 py-1.5 text-xs font-medium {{ $log->status === 'completed' ? 'bg-status-success/15 text-emerald-300 border border-status-success/30' : 'bg-accent-primary text-white hover:bg-indigo-500' }}">
                                         {{ $log->status === 'completed' ? 'Tinjau' : ($isStage7 ? 'Buka Laporan' : 'Mulai / Lanjut') }}
                                     </a>
@@ -122,8 +129,10 @@
                     </div>
                 </section>
             @else
-                <section class="rounded-xl bg-bg-surface border border-border-subtle p-6 text-center flex flex-col items-center gap-3">
-                    <img src="{{ asset('images/brand/bandpulse-primary-brandmark-dark.webp') }}" alt="BandPulse" loading="lazy" width="72" height="72" class="h-18 w-18 rounded-2xl object-cover border border-border-subtle">
+                <section class="surface-card h-full rounded-xl bg-bg-surface p-6 text-center flex flex-col items-center justify-center gap-3">
+                    <div class="h-14 w-14 rounded-xl border border-white/10 ring-1 ring-inset ring-white/5 bg-bg-elevated/80 p-1 overflow-hidden">
+                        <img src="{{ asset('images/brand/bandpulse-primary-brandmark-dark.webp') }}" alt="BandPulse" loading="lazy" width="56" height="56" class="h-full w-full rounded-lg object-cover">
+                    </div>
                     <h1 class="text-2xl font-semibold tracking-tight text-text-primary">Continuous 7-Stage Diagnostic</h1>
                     <p class="text-sm text-text-secondary max-w-xl">
                         Mulai siklus evaluasi mandiri bahasa Inggris (±390 menit aktif, dapat dijeda kapan saja) untuk memetakan kemampuan CEFR, skor IELTS 4 skill, Grammar/Vocabulary, dan kesiapan kuliah S2.
@@ -159,21 +168,23 @@
 
         {{-- Right Rail: Target Overview --}}
         <aside class="lg:col-span-4 flex flex-col gap-4">
-            <div class="rounded-xl bg-bg-surface border border-border-subtle p-5 flex flex-col gap-4">
-                <h2 class="text-sm font-semibold text-text-primary">Target S2 ({{ $profile->display_name }})</h2>
-                <div class="grid grid-cols-2 gap-3">
-                    <div class="rounded-lg bg-bg-elevated p-3 border border-border-subtle">
-                        <div class="text-[11px] text-text-muted">Target IELTS</div>
-                        <div class="text-2xl font-bold tabular-nums text-text-primary">{{ number_format($profile->target_ielts, 1) }}</div>
+            <div class="surface-card h-full rounded-xl bg-bg-surface p-5 flex flex-col justify-between gap-4">
+                <div class="flex flex-col gap-4">
+                    <h2 class="text-sm font-semibold text-text-primary">Target S2 ({{ $profile->display_name }})</h2>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="rounded-lg bg-bg-elevated p-3 border border-border-subtle/80">
+                            <div class="text-[11px] text-text-muted">Target IELTS</div>
+                            <div class="text-2xl font-bold tabular-nums text-text-primary">{{ number_format((float) $profile->target_ielts, 1) }}</div>
+                        </div>
+                        <div class="rounded-lg bg-bg-elevated p-3 border border-border-subtle/80">
+                            <div class="text-[11px] text-text-muted">Target CEFR</div>
+                            <div class="text-2xl font-bold text-text-primary">{{ $profile->target_cefr }}</div>
+                        </div>
                     </div>
-                    <div class="rounded-lg bg-bg-elevated p-3 border border-border-subtle">
-                        <div class="text-[11px] text-text-muted">Target CEFR</div>
-                        <div class="text-2xl font-bold text-text-primary">{{ $profile->target_cefr }}</div>
+                    <div class="rounded-lg bg-bg-elevated p-3 border border-border-subtle/80">
+                        <div class="text-[11px] text-text-muted">Benchmark Academic Readiness S2</div>
+                        <div class="text-lg font-bold tabular-nums text-status-success">{{ number_format($benchmark, 1) }} / 5.0</div>
                     </div>
-                </div>
-                <div class="rounded-lg bg-bg-elevated p-3 border border-border-subtle">
-                    <div class="text-[11px] text-text-muted">Benchmark Academic Readiness S2</div>
-                    <div class="text-lg font-bold tabular-nums text-status-success">{{ number_format($benchmark, 1) }} / 5.0</div>
                 </div>
                 @if ($profile->target_field)
                     <div class="text-xs text-text-secondary">Bidang studi: <span class="text-text-primary">{{ $profile->target_field }}</span></div>

@@ -11,7 +11,7 @@
     </div>
 
     <div class="rounded-xl bg-bg-surface border border-border-subtle p-5">
-        <h2 class="text-sm font-semibold text-text-primary mb-3">Set Soal Terugaskan</h2>
+        <h2 class="text-sm font-semibold text-text-primary mb-3">Set Soal Ditugaskan</h2>
         <div class="divide-y divide-border-subtle text-sm">
             @foreach ($cycle->questionAssignments as $assignment)
                 <div class="py-2.5 flex items-center justify-between">

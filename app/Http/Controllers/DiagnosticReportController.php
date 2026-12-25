@@ -29,6 +29,7 @@ class DiagnosticReportController extends Controller
             'vocabularyMappings' => $cycle->grammarVocabularyMappings->where('domain', 'vocabulary')->values(),
             'mappingStatuses' => config('bandpulse.mapping_statuses', []),
             'benchmark' => (float) config('bandpulse.academic_readiness_benchmark', 4.0),
+            'canFinalizeReport' => $cycle->areCoreStagesCompleted(),
         ]);
     }
 

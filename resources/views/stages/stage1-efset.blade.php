@@ -5,6 +5,7 @@
 
 @section('content')
 <div class="max-w-3xl mx-auto flex flex-col gap-5">
+    <x-stage-action-strip :stage="1" />
     <x-stage-timer :stageLog="$stageLog" :autosaveUrl="route('stages.autosave', [$cycle, 1])" />
 
     <form action="{{ route('stages.complete', [$cycle, 1]) }}" method="POST" enctype="multipart/form-data" class="rounded-xl bg-bg-surface border border-border-subtle p-6 flex flex-col gap-4">

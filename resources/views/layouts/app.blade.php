@@ -38,9 +38,9 @@
     <div class="flex min-h-screen flex-col lg:flex-row">
         {{-- Desktop Left Sidebar (5 Main Areas per USER_FLOW.md) --}}
         <aside class="no-print hidden lg:flex lg:w-60 lg:flex-col lg:fixed lg:inset-y-0 bg-bg-surface border-r border-border-subtle">
-            <div class="flex h-14 items-center gap-2 px-4 border-b border-border-subtle">
-                <img src="{{ asset('images/brand/bandpulse-logo-mark-only.svg') }}" alt="BandPulse" class="h-7 w-7 object-contain shrink-0">
-                <img src="{{ asset('images/brand/bandpulse-wordmark-dark-transparent.svg') }}" alt="BandPulse" class="h-5 w-auto object-contain">
+            <div class="flex h-14 items-center gap-2.5 px-5 border-b border-border-subtle">
+                <x-brand-mark class="h-7 w-7" />
+                <span class="text-base font-semibold tracking-tight text-text-primary leading-none">BandPulse</span>
             </div>
 
             <nav class="flex-1 px-3 py-4 flex flex-col gap-1 text-sm">
@@ -72,9 +72,10 @@
                     <span>Panduan / Docs</span>
                 </a>
                 @if ($navActiveCycle)
+                    @php $navNextStage = $navActiveCycle->loadMissing(['stage0Checklists', 'stageLogs'])->nextActionableStage(); @endphp
                     <div>
                         <div class="text-text-secondary font-medium">Cycle #{{ $navActiveCycle->cycle_number }} Aktif</div>
-                        <div class="mt-0.5 tabular-nums">Stage {{ $navActiveCycle->current_stage }} / 7</div>
+                        <div class="mt-0.5 tabular-nums">Stage {{ $navNextStage }} / 7</div>
                     </div>
                 @else
                     <div>Tidak ada cycle aktif</div>
@@ -87,7 +88,7 @@
             {{-- Top Bar --}}
             <header class="no-print sticky top-0 z-20 flex h-14 items-center justify-between px-4 lg:px-6 bg-bg-surface/95 backdrop-blur border-b border-border-subtle">
                 <div class="flex items-center gap-2.5">
-                    <img src="{{ asset('images/brand/bandpulse-logo-mark-only.svg') }}" alt="BandPulse" class="lg:hidden h-6 w-6 object-contain">
+                    <x-brand-mark class="lg:hidden h-6 w-6" />
                     <span class="lg:hidden font-semibold text-sm text-text-primary">BandPulse</span>
                     <span class="hidden sm:inline text-sm text-text-secondary">@yield('header_title', 'Dashboard Tracker')</span>
                 </div>

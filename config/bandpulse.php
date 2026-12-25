@@ -12,13 +12,68 @@ return [
     ],
 
     'stages' => [
-        1 => ['name' => 'EF SET 4-Skill Baseline', 'planned_minutes' => 90, 'view' => 'stages.stage1-efset'],
-        2 => ['name' => 'Listening Lab', 'planned_minutes' => 40, 'view' => 'stages.stage2-listening'],
-        3 => ['name' => 'Reading Lab', 'planned_minutes' => 70, 'view' => 'stages.stage3-reading'],
-        4 => ['name' => 'Writing Workspace', 'planned_minutes' => 75, 'view' => 'stages.stage4-writing'],
-        5 => ['name' => 'Speaking Logger', 'planned_minutes' => 30, 'view' => 'stages.stage5-speaking'],
-        6 => ['name' => 'Academic Readiness', 'planned_minutes' => 60, 'view' => 'stages.stage6-academic'],
-        7 => ['name' => 'Diagnostic Report', 'planned_minutes' => 25, 'view' => 'reports.show'],
+        1 => [
+            'name' => 'EF SET 4-Skill Baseline',
+            'planned_minutes' => 90,
+            'view' => 'stages.stage1-efset',
+            'execution_mode' => 'external_hybrid',
+            'action_hint' => 'Kerjakan tes di situs resmi EF SET, lalu kembali ke halaman ini untuk mencatat skor Anda.',
+            'external_links' => [
+                ['label' => 'Buka EF SET 4-Skill (efset.org)', 'url' => 'https://www.efset.org/'],
+            ],
+        ],
+        2 => [
+            'name' => 'Listening Lab',
+            'planned_minutes' => 40,
+            'view' => 'stages.stage2-listening',
+            'execution_mode' => 'external_hybrid',
+            'action_hint' => 'Gunakan set latihan Listening eksternal (tanpa mengulang audio), lalu catat jumlah benar & jenis kesalahan di BandPulse.',
+            'external_links' => [
+                ['label' => 'Latihan Listening (British Council)', 'url' => 'https://takeielts.britishcouncil.org/take-ielts/prepare/free-ielts-english-practice-tests/listening'],
+            ],
+        ],
+        3 => [
+            'name' => 'Reading Lab',
+            'planned_minutes' => 70,
+            'view' => 'stages.stage3-reading',
+            'execution_mode' => 'external_hybrid',
+            'action_hint' => 'Kerjakan 3 passage Academic Reading tanpa kamus, lalu catat durasi, skor benar, & kesalahan di BandPulse.',
+            'external_links' => [
+                ['label' => 'Latihan Reading (British Council)', 'url' => 'https://takeielts.britishcouncil.org/take-ielts/prepare/free-ielts-english-practice-tests/reading'],
+            ],
+        ],
+        4 => [
+            'name' => 'Writing Workspace',
+            'planned_minutes' => 75,
+            'view' => 'stages.stage4-writing',
+            'execution_mode' => 'internal',
+            'action_hint' => 'Dikerjakan langsung di aplikasi — prompt, timer, penghitung kata, dan penyimpanan otomatis tersedia di sini.',
+            'external_links' => [],
+        ],
+        5 => [
+            'name' => 'Speaking Logger',
+            'planned_minutes' => 30,
+            'view' => 'stages.stage5-speaking',
+            'execution_mode' => 'external_hybrid',
+            'action_hint' => 'Rekam suara Anda dengan perekam bawaan perangkat, lalu tempel transkrip dan referensi audio di halaman ini.',
+            'external_links' => [],
+        ],
+        6 => [
+            'name' => 'Academic Readiness',
+            'planned_minutes' => 60,
+            'view' => 'stages.stage6-academic',
+            'execution_mode' => 'external_hybrid',
+            'action_hint' => 'Pilih 1 jurnal open-access dan 1 klip kuliah tanpa subtitle, lalu selesaikan 6 tugas dan 8 penilaian di sini.',
+            'external_links' => [],
+        ],
+        7 => [
+            'name' => 'Diagnostic Report',
+            'planned_minutes' => 25,
+            'view' => 'reports.show',
+            'execution_mode' => 'internal',
+            'action_hint' => 'Dikerjakan langsung di aplikasi — tinjau pemetaan Grammar & Vocabulary lalu susun laporan akhir 9 bagian.',
+            'external_links' => [],
+        ],
     ],
 
     'stage0_checklist' => [

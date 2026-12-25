@@ -5,11 +5,12 @@
 
 @section('content')
 <div class="flex flex-col gap-5">
+    <x-stage-action-strip :stage="2" />
     <x-stage-timer :stageLog="$stageLog" :autosaveUrl="route('stages.autosave', [$cycle, 2])" />
 
     @if ($assignedSet)
         <div class="rounded-xl bg-bg-surface border border-border-subtle p-4 text-xs text-text-secondary">
-            <strong class="text-text-primary">Set Terugaskan:</strong> {{ $assignedSet->set_code }} — {{ $assignedSet->title }}.
+            <strong class="text-text-primary">Set Ditugaskan:</strong> {{ $assignedSet->set_code }} — {{ $assignedSet->title }}.
             {{ $assignedSet->items->first()?->prompt_text }}
         </div>
     @endif

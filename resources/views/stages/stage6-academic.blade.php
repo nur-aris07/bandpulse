@@ -5,6 +5,7 @@
 
 @section('content')
 <div class="flex flex-col gap-5" x-data="{ activeTask: '6.1' }">
+    <x-stage-action-strip :stage="6" />
     <x-stage-timer :stageLog="$stageLog" :autosaveUrl="route('stages.autosave', [$cycle, 6])" />
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">

@@ -174,25 +174,31 @@ class DiagnosticReportService
 
         if ($markCycleCompleted) {
             $stage7Log = $cycle->stageLogs->firstWhere('stage_number', 7);
-            if ($stage7Log) {
-                $stage7Log->update([
-                    'status' => 'completed',
-                    'completed_at' => now()->toDateTimeString(),
-                ]);
-            }
-
             $allCoreStagesComplete = $cycle->stageLogs
                 ->whereBetween('stage_number', [1, 6])
-                ->every(fn ($log): bool => $log->status === 'completed');
+                ->count() === 6
+                && $cycle->stageLogs
+                    ->whereBetween('stage_number', [1, 6])
+                    ->every(fn ($log): bool => $log->status === 'completed');
 
             if ($allCoreStagesComplete) {
+                if ($stage7Log) {
+                    $stage7Log->update([
+                        'status' => 'completed',
+                        'completed_at' => now()->toDateTimeString(),
+                    ]);
+                }
+
                 $cycle->update([
                     'current_stage' => 7,
                     'status' => 'completed',
                     'completed_at' => now()->toDateTimeString(),
                 ]);
-            } else {
-                $cycle->update(['current_stage' => max($cycle->current_stage, 7)]);
+            } elseif ($stage7Log && $stage7Log->status === 'not_started') {
+                $stage7Log->update([
+                    'status' => 'in_progress',
+                    'started_at' => $stage7Log->started_at ?? now()->toDateTimeString(),
+                ]);
             }
         }
 

@@ -5,6 +5,7 @@
 
 @section('content')
 <div class="flex flex-col gap-5" x-data="{ activePart: 1 }">
+    <x-stage-action-strip :stage="5" />
     <x-stage-timer :stageLog="$stageLog" :autosaveUrl="route('stages.autosave', [$cycle, 5])" />
 
     <x-guardrail-banner>

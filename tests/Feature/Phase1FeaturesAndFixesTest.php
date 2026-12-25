@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Actions\Cycles\CreateCycleWithRotationAction;
+use App\Services\DiagnosticReportService;
 use App\Services\SqliteBackupService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -87,21 +88,54 @@ class Phase1FeaturesAndFixesTest extends TestCase
         $this->assertNull($efset2->listening_score);
     }
 
-    public function test_brand_assets_and_docs_page_render_cleanly(): void
+    public function test_stage7_cannot_be_completed_when_core_stages_are_incomplete(): void
     {
+        $this->seed(DatabaseSeeder::class);
+        $cycle = app(CreateCycleWithRotationAction::class)->execute('Stage 7 Guard');
+        $cycle->stage0Checklists()->update(['is_checked' => true]);
+        $cycle->stageLogs()->where('stage_number', 1)->update(['status' => 'completed']);
+        $cycle->update(['current_stage' => 2]);
+
+        app(DiagnosticReportService::class)->generate($cycle, markCycleCompleted: true);
+
+        $cycle = $cycle->fresh(['stageLogs', 'stage0Checklists']);
+        $stage7 = $cycle->stageLogs->firstWhere('stage_number', 7);
+
+        $this->assertNotSame('completed', $stage7->status);
+        $this->assertSame(2, $cycle->current_stage);
+        $this->assertSame(1, $cycle->completedStagesCount());
+        $this->assertSame(2, $cycle->nextActionableStage());
+        $this->assertSame('in_progress', $cycle->status);
+    }
+
+    public function test_brand_assets_decimals_external_actions_and_docs_render_cleanly(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $cycle = app(CreateCycleWithRotationAction::class)->execute('UI Polish Test');
+        $cycle->update(['current_stage' => 3]);
+
         $this->get('/')
             ->assertOk()
             ->assertSee('images/brand/bandpulse-app-icon-squircle.png', false)
-            ->assertSee('images/brand/bandpulse-wordmark-dark-transparent.svg', false)
             ->assertSee('images/brand/bandpulse-primary-brandmark-dark.webp', false)
+            ->assertDontSee('images/brand/bandpulse-logo-mark-only.svg', false)
+            ->assertSee('value="6.5"', false)
             ->assertSee(route('docs.index'), false);
+
+        $this->get(route('stages.show', [$cycle, 1]))
+            ->assertOk()
+            ->assertSee('efset.org', false);
+
+        $this->get(route('stages.show', [$cycle, 2]))
+            ->assertOk()
+            ->assertDontSee('Terugaskan');
 
         $this->get(route('docs.index'))
             ->assertOk()
             ->assertSee('Panduan Pengguna Baru')
             ->assertSee('Refresher Cepat')
+            ->assertSee('Catatan Teknis &amp; Operator', false)
             ->assertSee('L01')
-            ->assertSee('R01')
-            ->assertSee('partial_transcript_only');
+            ->assertSee('R01');
     }
 }

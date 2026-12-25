@@ -20,7 +20,7 @@
             </div>
             <div>
                 <label class="block text-xs text-text-secondary mb-1">Target IELTS</label>
-                <input type="number" step="0.5" min="0" max="9" name="target_ielts" value="{{ old('target_ielts', $profile->target_ielts) }}" required class="w-full rounded-lg px-3 py-2 text-sm tabular-nums">
+                <input type="number" step="0.5" min="0" max="9" name="target_ielts" value="{{ number_format((float) old('target_ielts', $profile->target_ielts), 1, '.', '') }}" required class="w-full rounded-lg px-3 py-2 text-sm tabular-nums">
             </div>
             <div>
                 <label class="block text-xs text-text-secondary mb-1">Target CEFR</label>

@@ -100,6 +100,31 @@ class AssessmentCycle extends Model
         return $this->stageLogs->where('status', 'completed')->count();
     }
 
+    public function areCoreStagesCompleted(): bool
+    {
+        $coreLogs = $this->stageLogs->whereBetween('stage_number', [1, 6]);
+
+        return $coreLogs->count() === 6
+            && $coreLogs->every(fn (StageLog $log): bool => $log->status === 'completed');
+    }
+
+    public function nextActionableStage(): int
+    {
+        $stage0Items = $this->stage0Checklists;
+        if ($stage0Items->isNotEmpty() && $stage0Items->contains(fn (Stage0Checklist $item): bool => ! $item->is_checked)) {
+            return 0;
+        }
+
+        for ($stage = 1; $stage <= 6; $stage++) {
+            $log = $this->stageLogs->firstWhere('stage_number', $stage);
+            if (! $log || $log->status !== 'completed') {
+                return $stage;
+            }
+        }
+
+        return 7;
+    }
+
     public function remainingPlannedMinutes(): int
     {
         return (int) $this->stageLogs
