@@ -2,10 +2,10 @@
 
 ## BandPulse — Continuous S2 English Self-Assessment Tracker
 
-* **Versi Dokumen:** 1.0
-* **Acuan:** `docs/PRD.md` (v2.0), `docs/DATABASE.md` (v1.0), `docs/USER_FLOW.md` (v1.0), `docs/DESIGN.md` (v1.0)
-* **Framework Utama:** Laravel 13 (PHP 8.3+/8.4+)
-* **Frontend Stack:** Blade + Tailwind CSS + Alpine.js (tanpa integrasi AI API di tahap ini)
+* **Versi Dokumen:** 1.1 (Synchronized & Approved for Implementation)
+* **Acuan:** `docs/PRD.md` (v2.1), `docs/DATABASE.md` (v1.1), `docs/USER_FLOW.md` (v1.1), `docs/DESIGN.md` (v1.1)
+* **Framework Utama:** Laravel 13 (PHP 8.4, kompatibel `composer.json` `^8.3`)
+* **Frontend Stack:** Blade + Tailwind CSS v4 (`@tailwindcss/vite`) + Alpine.js v3 (terbundel lokal via Vite, tanpa CDN dan tanpa integrasi AI API)
 * **Database & Runtime:** SQLite 3 lokal (`database/database.sqlite`), dijalankan via `php artisan serve`
 * **Mode Pengguna:** Single-user, *offline-first*, *desktop-first* & *responsive mobile*
 
@@ -15,42 +15,36 @@
 
 **BandPulse** menggunakan arsitektur **Monolith Server-Rendered (Laravel 13)** yang dioptimalkan untuk eksekusi lokal di mesin pengguna:
 
-* **Presentation Layer:** Blade templates + Tailwind CSS + komponen interaktif ringan Alpine.js (timer presisi, *autosave* draf, *word counter* real-time, kalkulator band, *error tagger* `L01–L09` & `R01–R09`, *drawer/modal* *override*).
-* **Application Layer:** Controllers, Form Requests, Action/Service classes (mis. `CycleRotationService`, `BandCalculatorService`, `DiagnosticReportService`, `MarkdownExportService`), serta Eloquent Models.
-* **Data Layer:** SQLite 3 dalam mode `WAL` dengan `foreign_keys = ON`.
-* **Storage Layer:** Penyimpanan lokal di `storage/app/private` untuk *backup* SQLite dan metadata/arsip referensi bukti (screenshot EF SET, rekaman audio Speaking, catatan akademik).
+* **Presentation Layer:** Blade templates + Tailwind CSS v4 (`@theme` tokens di `resources/css/app.css`) + komponen interaktif ringan Alpine.js (timer berbasis *timestamp delta*, *autosave* draf dengan *fallback* `localStorage`, *word counter* real-time, kalkulator band, *error tagger*, dan panel *override*).
+* **Application Layer:** Controllers (`StageRunnerController` khusus Stage 0–6; `DiagnosticReportController` khusus Stage 7), Form Requests, Action/Service classes (`BandCalculatorService`, `CycleRotationService`, `DiagnosticReportService`, `MarkdownExportService`, `SqliteBackupService`), serta Eloquent Models.
+* **Data Layer:** SQLite 3 dalam mode `WAL` dengan `foreign_keys = ON` dan `busy_timeout = 5000`.
+* **Storage Layer:** Penyimpanan privat terkelola di `storage/app/private/bandpulse/` (`backups/` untuk snapshot SQLite dan `evidence/cycle-{n}/` untuk unggahan opsional bukti lokal).
 
 ---
 
-## 2. Best Practice untuk Kebutuhan BandPulse
+## 2. Guardrail Teknis & Best Practice BandPulse
 
-### 2.1 Penyimpanan Bukti (Screenshot EF SET & Audio Speaking)
-Untuk aplikasi *single-user* berbasis `php artisan serve` dengan SQLite:
-1. **Jangan simpan file binary (MP3/PNG/PDF) di dalam tabel SQLite.** Simpan metadata & referensi di SQLite (`screenshot_ref`, `certificate_ref`, `audio_file_ref`) agar ukuran DB tetap ringan, cepat di-*query*, dan mudah di-*backup*.
-2. **Simpan file di `storage/app/private/bandpulse/cycle-{n}/` (atau folder arsip lokal yang dikonfigurasi di `user_profiles.archive_root_path`).** Ini menjaga privasi dan mencegah file mentah terakses publik secara langsung.
-3. **Sediakan dua opsi di UI:**
-   * *Local Reference / Path Note* (paling ringan: mencatat lokasi folder/file di laptop agar tidak menduplikasi audio besar).
-   * *Optional Local Upload* (menyalin file ke `storage/app/private` dengan validasi ekstensi & batas ukuran wajar, misalnya `.png/.jpg/.webp` untuk *screenshot* dan `.m4a/.mp3/.wav/.ogg` untuk audio).
+### 2.1 Penyimpanan Bukti & Batas Direktori Lokal
+1. **Tanpa Binary di SQLite:** Jangan menyimpan file binary (MP3/PNG/PDF) di dalam tabel SQLite. Simpan hanya referensi/nama file relatif pada kolom `screenshot_ref`, `certificate_ref`, `audio_file_ref`, dan `artifact_ref`.
+2. **Dua Mode Referensi Bukti:**
+   * *Local Reference Note (Teks Saja):* Pengguna mencatat nama/lokasi file di laptop mereka (mengacu pada catatan `user_profiles.archive_root_path`). Server **tidak pernah** membuka, membaca, atau menulis ke path sistem operasi bebas di luar `storage/app/private/bandpulse/`.
+   * *Optional Managed Upload:* Menyalin file unggahan ke `storage/app/private/bandpulse/evidence/cycle-{n}/` dengan nama file tersanitasi (`Str::ulid()` + ekstensi tervalidasi: `.png/.jpg/.webp/.pdf` maks 10 MB untuk dokumen/screenshot; `.m4a/.mp3/.wav/.ogg` maks 50 MB untuk audio).
 
-### Patch Konsistensi TRD (v1.1)
-- **Batas Controller Stage vs Report:** `StageRunnerController` menangani alur eksekusi `Stage 0–6`; `DiagnosticReportController` menangani tampilan, generate, dan ekspor `Stage 7`.
-- **Fallback `archive_root_path`:** Jika `user_profiles.archive_root_path` kosong, gunakan `storage/app/private/bandpulse/evidence/`. Jika terisi, validasi path agar tidak keluar dari batas direktori lokal yang diizinkan (anti path traversal).
-- **Perintah Verifikasi Repo:** Sesuaikan perintah lint/test dengan dependensi terpasang di `composer.json` dan `package.json` (contoh: `php artisan test`, Pint jika tersedia, `npm run build`).
+### 2.2 Integritas Data, Zero-Mutation Middleware, & SQLite Runtime
+* **PRAGMA Runtime (`config/database.php`):** Koneksi `sqlite` wajib mengatur `foreign_key_constraints = true`, `journal_mode = 'wal'`, `busy_timeout = 5000`, dan `synchronous = 'normal'` agar penulisan sesi/cache database tidak memicu `database is locked` saat *autosave* berjalan.
+* **Zero-Mutation Raw Text (`bootstrap/app.php`):** Daftarkan `TrimStrings::except(['raw_answer', 'raw_transcript'])` dan `ConvertEmptyStringsToNull::except(['raw_answer', 'raw_transcript'])` pada konfigurasi middleware di `bootstrap/app.php`. Dilarang melakukan `trim()`, *auto-correct*, atau sanitasi destruktif pada `writing_attempts.raw_answer` maupun `speaking_attempts.raw_transcript`.
+* **Snapshot Target per Cycle:** `target_ielts_snapshot` dan `target_cefr_snapshot` dibekukan pada `assessment_cycles` saat siklus dibuat agar perubahan profil di masa depan tidak mengubah histori laporan lama.
+* **Manual Override Auditability:** Setiap pengisian `override_band` wajib disertai `override_reason` non-kosong (divalidasi di Form Request **dan** `CHECK` constraint SQLite).
+* **Kompatibilitas Route `/`:** `GET /` (`DashboardController@index`) selalu mengembalikan HTTP `200` meskipun database baru saja dimigrasi tanpa seeder (otomatis menginisialisasi baris default `user_profiles` `id = 1` dengan `is_onboarded = 0` dan menampilkan *banner/panel* onboarding di Dashboard).
 
-### 2.2 Integritas Data & Offline-First di Laravel 13 + SQLite
-* **WAL Mode & Busy Timeout:** Aktifkan `PRAGMA journal_mode = WAL;` dan `PRAGMA foreign_keys = ON;` pada koneksi SQLite untuk meminimalkan *database locked* saat *autosave* + *timer* berjalan.
-* **Zero-Mutation Raw Text:** Pada `writing_attempts.raw_answer` dan `speaking_attempts.raw_transcript`, dilarang menerapkan *auto-correct*, *trim* agresif yang mengubah isi, atau *sanitization* yang merusak *filler words* / tanda baca asli.
-* **Snapshot Target per Cycle:** Simpan `target_ielts_snapshot` dan `target_cefr_snapshot` di `assessment_cycles` agar perubahan target di masa depan tidak mengubah sejarah laporan *cycle* lama.
-* **Manual Override Auditability:** Setiap perubahan estimasi band manual wajib mengisi `override_band` dan `override_reason`.
-
-### 2.3 Kalkulasi Diagnostik & Rotasi Bank Soal
-* **Service-Driven Scoring:** Pisahkan rumus konversi Listening/Reading (`X/40`), bobot Writing (`Task 2 = 2× Task 1`), dan rata-rata Academic Readiness (8 indikator skala 1–5) ke *service class* yang *unit-testable*.
-* **Deterministic Rotation + Fallback:** `CycleRotationService` memilih `question_sets` yang belum dipakai di `cycle_number - 1` dan selaras dengan `cefr_level` terakhir; bila stok habis, kembalikan flag peringatan eksplisit ke UI.
-* **Speaking Guardrail:** Jika `has_audio_evidence = 0` dan `has_human_review = 0`, paksa `band_status = 'partial_transcript_only'` agar sistem tidak mengklaim estimasi *pronunciation/fluency* penuh.
+### 2.3 Kalkulasi Diagnostik, Rotasi Bank Soal, & Sintesis Laporan
+* **`BandCalculatorService`:** Mengimplementasikan pemetaan kontinu EF SET `0.0–100.0` → CEFR (`PRD.md` §9.2), tabel konversi IELTS Academic `X/40` Listening & Reading (`PRD.md` §9.3), pembulatan ke `0.5` terdekat (`.25` → `.5`, `.75` → `.0` berikutnya), komposit Writing `round_to_half((task1 + 2 * task2) / 3)`, agregasi Speaking dengan paksaan `partial_transcript_only` bila tanpa audio & human review, serta rata-rata Academic Readiness (`/5`) dan hitungan skor `1–3` (`/8`).
+* **`CycleRotationService`:** Memilih `question_sets` aktif per `skill` yang belum pernah dipakai (prioritas utama) atau minimal tidak dipakai pada `cycle_number - 1`, selaras dengan `overall_cefr` siklus selesai terakhir (*fallback* `B1`/`B2`). Bila stok set habis, kembalikan status `requires_repeat_confirmation = true` ke halaman pratinjau siklus.
+* **`DiagnosticReportService` (Rule-Based, Tanpa AI):** Menyusun seluruh 9 bagian laporan secara deterministik dari skor Stage 1–6, distribusi kategori `error_items` (`language_ability` vs `test_technique` vs `fatigue`), snapshot `grammar_vocabulary_mappings` (mempertahankan `belum_terukur` untuk komponen `evidence_count = 0`), *delta* terhadap siklus selesai sebelumnya, dan template terstruktur *90-day roadmap* (Days 1–30, 31–60, 61–90) berdasarkan gap terbesar. Kolom `custom_notes` milik pengguna tidak ditimpa saat *regenerate* kecuali diminta.
 
 ---
 
-## 3. Struktur Direktori Laravel 13 (Rekomendasi)
+## 3. Struktur Direktori Laravel 13
 
 ```text
 app/
@@ -67,10 +61,17 @@ app/
 │   │   ├── BackupController.php
 │   │   └── ProfileSettingsController.php
 │   └── Requests/
+│       ├── UpdateProfileSettingsRequest.php
+│       ├── StoreCycleRequest.php
+│       ├── StoreEfsetResultRequest.php
 │       ├── StoreListeningReadingRequest.php
+│       ├── StoreErrorItemRequest.php
 │       ├── StoreWritingAttemptRequest.php
 │       ├── StoreSpeakingAttemptRequest.php
-│       └── StoreAcademicReadinessRequest.php
+│       ├── StoreAcademicReadinessRequest.php
+│       ├── UpdateGrammarVocabMappingRequest.php
+│       ├── StoreQuestionSetRequest.php
+│       └── RestoreBackupRequest.php
 ├── Models/
 │   ├── UserProfile.php
 │   ├── AssessmentCycle.php
@@ -91,24 +92,35 @@ app/
     ├── BandCalculatorService.php
     ├── CycleRotationService.php
     ├── DiagnosticReportService.php
-    └── MarkdownExportService.php
+    ├── MarkdownExportService.php
+    └── SqliteBackupService.php
+
+config/
+└── bandpulse.php
 
 database/
 ├── database.sqlite
+├── factories/
 ├── migrations/
 └── seeders/
+    ├── DatabaseSeeder.php
     ├── DefaultProfileSeeder.php
     └── QuestionBankSeeder.php
 
 resources/
+├── css/
+│   └── app.css
 ├── views/
 │   ├── layouts/app.blade.php
 │   ├── components/
 │   │   ├── stage-timer.blade.php
 │   │   ├── guardrail-banner.blade.php
+│   │   ├── cycle-delta-pill.blade.php
 │   │   └── error-tag-matrix.blade.php
 │   ├── dashboard/index.blade.php
-│   ├── cycles/show.blade.php
+│   ├── cycles/
+│   │   ├── create.blade.php
+│   │   └── show.blade.php
 │   ├── stages/
 │   │   ├── stage0.blade.php
 │   │   ├── stage1-efset.blade.php
@@ -139,66 +151,79 @@ storage/
 
 ## 4. Konfigurasi Lokal & Alur Eksekusi (`php artisan serve`)
 
-* **`.env` (lokal):**
+* **`.env` / `.env.example` (lokal):**
   * `APP_NAME=BandPulse`
   * `APP_ENV=local`
   * `DB_CONNECTION=sqlite`
-  * `DB_DATABASE=database/database.sqlite`
-* **Bootstrap & Menjalankan:**
+  * `DB_FOREIGN_KEYS=true`
+  * `DB_SQLITE_JOURNAL_MODE=wal`
+  * `DB_SQLITE_BUSY_TIMEOUT=5000`
+* **Dependensi Frontend:** `alpinejs` (`^3.14`) dipasang di `package.json` dan diimpor di `resources/js/app.js` agar berjalan 100% *offline* bersama Tailwind CSS v4. Font menggunakan *offline system font stack* tanpa request CDN eksternal.
+* **Bootstrap & Verifikasi Repo:**
   1. `php artisan migrate --seed`
   2. `npm run build` (atau `npm run dev` saat pengembangan)
-  3. `php artisan serve`
-* **Tanpa Auth Middleware Wajib:** Karena *single-user* lokal, seluruh *route* dapat berjalan langsung dengan *session* lokal (opsional *PIN/lock screen* ringan di masa depan bila diperlukan).
-
-### Patch Konsistensi TRD (v1.1)
-- **Batas Controller Stage vs Report:** `StageRunnerController` menangani alur eksekusi `Stage 0–6`; `DiagnosticReportController` menangani tampilan, generate, dan ekspor `Stage 7`.
-- **Fallback `archive_root_path`:** Jika `user_profiles.archive_root_path` kosong, gunakan `storage/app/private/bandpulse/evidence/`. Jika terisi, validasi path agar tidak keluar dari batas direktori lokal yang diizinkan (anti path traversal).
-- **Perintah Verifikasi Repo:** Sesuaikan perintah lint/test dengan dependensi terpasang di `composer.json` dan `package.json` (contoh: `php artisan test`, Pint jika tersedia, `npm run build`).
+  3. `php artisan test --compact` & `vendor/bin/pint --dirty --format agent`
+  4. `php artisan serve`
 
 ---
 
-## 5. Kontrak Route & Endpoint Utama
+## 5. Kontrak Route & Endpoint Lengkap
 
-| Method | URI | Controller@Method | Fungsi |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/` | `DashboardController@index` | Ringkasan progres `0/7`, target, *cooldown* EF SET, *delta* siklus |
-| `POST` | `/cycles` | `CycleController@store` | Buat *cycle* baru + jalankan rotasi bank soal |
-| `GET` | `/cycles/{cycle}/stages/{stage}` | `StageRunnerController@show` | Render *workspace* Stage 0–6 |
-| `POST` | `/cycles/{cycle}/stages/{stage}/autosave` | `StageRunnerController@autosave` | Simpan draf/timer/checklist secara asinkron (JSON) |
-| `POST` | `/cycles/{cycle}/stages/{stage}/complete` | `StageRunnerController@complete` | Validasi & tandai tahap selesai |
-| `POST` | `/cycles/{cycle}/errors` | `StageRunnerController@storeError` | Tambah *error item* (`L01–L09`, `R01–R09`, dll.) |
-| `GET` | `/cycles/{cycle}/report` | `DiagnosticReportController@show` | Tampilan laporan 9 bagian + perbandingan *cycle* |
-| `POST` | `/cycles/{cycle}/report/generate` | `DiagnosticReportController@generate` | Susun ulang & simpan laporan Stage 7 |
-| `GET` | `/cycles/{cycle}/report/export/{format}` | `DiagnosticReportController@export` | Unduh `.md` atau `.json` |
-| `GET` | `/question-bank` | `QuestionBankController@index` | Kelola set soal & riwayat rotasi |
-| `GET` | `/settings` | `ProfileSettingsController@index` | Konfigurasi target S2 & *cooldown* |
-| `POST` | `/backups/sqlite` | `BackupController@create` | Salin `database.sqlite` ke `storage/app/private/bandpulse/backups/` |
-
-### Patch Konsistensi TRD (v1.1)
-- **Batas Controller Stage vs Report:** `StageRunnerController` menangani alur eksekusi `Stage 0–6`; `DiagnosticReportController` menangani tampilan, generate, dan ekspor `Stage 7`.
-- **Fallback `archive_root_path`:** Jika `user_profiles.archive_root_path` kosong, gunakan `storage/app/private/bandpulse/evidence/`. Jika terisi, validasi path agar tidak keluar dari batas direktori lokal yang diizinkan (anti path traversal).
-- **Perintah Verifikasi Repo:** Sesuaikan perintah lint/test dengan dependensi terpasang di `composer.json` dan `package.json` (contoh: `php artisan test`, Pint jika tersedia, `npm run build`).
-
----
-
-## 6. Spesifikasi Komponen Frontend (Blade + Tailwind + Alpine.js)
-
-1. **`stageTimer` (Alpine.js):** Menghitung mundur berbasis *timestamp* (`performance.now()` / epoch delta) agar tidak *drift*, mendukung *pause/resume*, dan mengirim *heartbeat autosave* periodik ke `/autosave`.
-2. **`writingAutosave` (Alpine.js):** Menghitung kata secara *real-time* (Task 1 ≥ 150, Task 2 ≥ 250), menampilkan status *saved/saving/offline*, dan memicu penyimpanan saat `Ctrl/Cmd+S` atau *blur*.
-3. **`bandCalculator` (Alpine.js):** Sinkronisasi instan `correct_count` (0–40) → estimasi band + *toggle override* + alasan wajib.
-4. **Layout Responsif:** *Split-pane* pada `lg:` (`>= 1024px`) untuk Stage 4 & Stage 6; *tabbed cards* + *bottom nav* pada layar *mobile*.
+| Method | URI | Named Route | Controller@Method | Fungsi |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/` | `dashboard` | `DashboardController@index` | Dashboard utama (HTTP 200), panel onboarding `id = 1`, progres `0/7`, *delta* siklus |
+| `GET` | `/cycles/create` | `cycles.create` | `CycleController@create` | Pratinjau pembuatan *cycle*, cek *cooldown* EF SET, & status stok rotasi soal |
+| `POST` | `/cycles` | `cycles.store` | `CycleController@store` | Buat *cycle* baru (`current_stage = 0`) + simpan rotasi bank soal |
+| `GET` | `/cycles/{cycle}` | `cycles.show` | `CycleController@show` | Ringkasan detail tahapan & penugasan set soal dalam satu *cycle* |
+| `GET` | `/cycles/{cycle}/stages/{stage}` | `stages.show` | `StageRunnerController@show` | Render *workspace* eksekusi Stage `0..6` (redirect ke `current_stage` jika terkunci) |
+| `POST` | `/cycles/{cycle}/stages/{stage}/autosave` | `stages.autosave` | `StageRunnerController@autosave` | Simpan draf/timer/checklist secara asinkron (JSON, *zero-mutation* raw text) |
+| `POST` | `/cycles/{cycle}/stages/{stage}/complete` | `stages.complete` | `StageRunnerController@complete` | Validasi kelengkapan tahap `0..6`, majukan `current_stage`, lanjut ke tahap berikutnya |
+| `POST` | `/cycles/{cycle}/errors` | `cycles.errors.store` | `StageRunnerController@storeError` | Tambah `error_items` tervalidasi katalog `config/bandpulse.php` |
+| `DELETE` | `/cycles/{cycle}/errors/{errorItem}` | `cycles.errors.destroy` | `StageRunnerController@destroyError` | Hapus item kesalahan pada *cycle* terkait |
+| `GET` | `/cycles/{cycle}/report` | `reports.show` | `DiagnosticReportController@show` | Workspace Stage 7: editor `grammar_vocabulary_mappings` + tampilan laporan 9 bagian |
+| `PUT` | `/cycles/{cycle}/mappings` | `reports.mappings.update` | `DiagnosticReportController@updateMappings` | Simpan pemetaan Grammar & Vocabulary (default `belum_terukur` bila tanpa bukti) |
+| `POST` | `/cycles/{cycle}/report/generate` | `reports.generate` | `DiagnosticReportController@generate` | Susun/perbarui snapshot 9 bagian laporan Stage 7 & tandai *cycle* selesai bila lengkap |
+| `PUT` | `/cycles/{cycle}/report/notes` | `reports.notes.update` | `DiagnosticReportController@updateNotes` | Simpan `custom_notes` tanpa merusak hasil kalkulasi laporan |
+| `GET` | `/cycles/{cycle}/report/export/{format}` | `reports.export` | `DiagnosticReportController@export` | Unduh laporan dalam format `md` atau `json` |
+| `GET` | `/question-bank` | `question-bank.index` | `QuestionBankController@index` | Daftar set soal lokal, filter level/skill, & riwayat rotasi |
+| `POST` | `/question-bank` | `question-bank.store` | `QuestionBankController@store` | Tambah set soal & item prompt baru |
+| `PUT` | `/question-bank/{questionSet}` | `question-bank.update` | `QuestionBankController@update` | Perbarui set soal & item prompt |
+| `PATCH` | `/question-bank/{questionSet}/toggle` | `question-bank.toggle` | `QuestionBankController@toggle` | Aktifkan/nonaktifkan set soal dari rotasi |
+| `GET` | `/settings` | `settings.index` | `ProfileSettingsController@index` | Konfigurasi profil S2, *cooldown* EF SET, & daftar file backup SQLite |
+| `PUT` | `/settings/profile` | `settings.profile.update` | `ProfileSettingsController@update` | Simpan perubahan profil `id = 1` & tandai `is_onboarded = 1` |
+| `POST` | `/backups/sqlite` | `backups.create` | `BackupController@create` | Buat snapshot SQLite konsisten (`VACUUM INTO`) + checksum SHA-256 |
+| `POST` | `/backups/sqlite/restore` | `backups.restore` | `BackupController@restore` | Buat *safety snapshot* otomatis lalu *restore* dari file backup tervalidasi |
 
 ---
 
-## 7. Keamanan, Backup & Observabilitas Lokal
+## 6. Spesifikasi Komponen Frontend (Blade + Tailwind v4 + Alpine.js)
 
-* **Backup Otomatis/Manual:** Tombol *Backup SQLite* menyalin file DB dengan *timestamp* (`bandpulse-YYYYMMDD-HHMMSS.sqlite`) ke `storage/app/private/bandpulse/backups/` dan menyimpan *checksum* sederhana.
-* **Restore Guard:** Proses *restore* wajib membuat *safety snapshot* dari DB aktif terlebih dahulu sebelum menimpa.
-* **Error Handling:** Logging standar Laravel ke `storage/logs/laravel.log`; validasi ketat via Form Requests untuk mencegah data skor/timer di luar rentang.
+1. **`stageTimer` (Alpine.js):** Menghitung mundur berbasis selisih *timestamp* (`Date.now()`) terhadap `timer_remaining_seconds` agar bebas *drift*, mendukung *pause/resume*, menampilkan peringatan saat waktu habis tanpa menghapus teks mentah, dan mengirim *heartbeat autosave* periodik.
+2. **`writingAutosave` (Alpine.js):** Menghitung kata secara *real-time* (Task 1 ≥ 150, Task 2 ≥ 250), menyimpan cadangan lokal di `localStorage` jika request `/autosave` gagal (menampilkan status `Unsaved — Retrying`), dan memicu simpan saat `Ctrl/Cmd+S` atau *blur*. Atribut `spellcheck="false"`, `autocorrect="off"`, dan `autocapitalize="off"` wajib dipasang pada `<textarea>` `raw_answer` dan `raw_transcript`.
+3. **`bandCalculator` (Alpine.js):** Sinkronisasi instan `correct_count` (`0–40`) → estimasi band sesuai tabel `PRD.md` §9.3, menjaga `correct + wrong + unanswered = 40`, serta mengunci tombol simpan saat toggle *override* aktif tetapi `override_reason` masih kosong.
+4. **Layout Responsif & Cetak:** *Split-pane* pada `lg:` (`>= 1024px`) untuk Stage 4 & Stage 6; *tabbed cards* + *bottom nav* 5 menu pada layar *mobile*; aturan `@media print` khusus untuk ekspor PDF laporan Stage 7.
 
 ---
 
-## 8. Rencana Pengujian (Testing Strategy)
+## 7. Mekanisme Backup & Restore SQLite yang Aman terhadap WAL
 
-* **Feature Tests (Pest/PHPUnit):** Alur pembuatan *cycle*, rotasi bank soal antar-siklus, *autosave* Stage 4 tanpa mengubah `raw_answer`, kalkulasi bobot Writing `2× Task 1`, dan *generate* laporan 9 bagian.
-* **Unit Tests:** `BandCalculatorService` (batas `0–40`, *override*), `CycleRotationService` (anti-ulang langsung & *fallback*), dan `DiagnosticReportService` (status `belum_terukur` & *flag* Speaking tanpa audio).
+* **Backup Konsisten (`VACUUM INTO`):** Jangan menyalin `database/database.sqlite` dengan `copy()` mentah saat mode `WAL` aktif karena transaksi di `-wal` bisa terlewat. `SqliteBackupService::createBackup()` mengeksekusi `VACUUM INTO ?` ke `storage/app/private/bandpulse/backups/bandpulse-YYYYMMDD-HHMMSS.sqlite` dan mencatat hash SHA-256 pada file `.sha256` pendamping.
+* **Anti Path Traversal & Safety Snapshot saat Restore:**
+  1. `RestoreBackupRequest` hanya menerima parameter `filename` (pola regex `^[A-Za-z0-9._-]+\.sqlite$`, tanpa `/` atau `..`).
+  2. `SqliteBackupService::restoreBackup()` memverifikasi `realpath($candidate)` benar-benar berada di bawah `realpath(storage_path('app/private/bandpulse/backups'))` dan memverifikasi integritas file kandidat (`PRAGMA quick_check`).
+  3. Sebelum menimpa DB aktif, sistem wajib membuat *safety snapshot* `pre-restore-YYYYMMDD-HHMMSS.sqlite` menggunakan `VACUUM INTO`.
+  4. Sistem memutus koneksi aktif (`DB::disconnect('sqlite')`), mengganti `database.sqlite`, menghapus file `-wal` dan `-shm` lama agar tidak terjadi korupsi halaman WAL basi, lalu menyambungkan ulang koneksi.
+
+---
+
+## 8. Rencana Pengujian (PHPUnit 12)
+
+* **Unit Tests:**
+  * `BandCalculatorServiceTest`: batas kontinu EF SET (`0`, `30`, `30.5`, `100`), tabel `X/40` Listening & Academic Reading, pembulatan `.25`/`.75`, komposit Writing `2× Task 1`, dan agregasi Speaking.
+  * `CycleRotationServiceTest`: anti-ulang siklus berurutan, *level matching*, dan *fallback* konfirmasi saat set habis.
+  * `DiagnosticReportServiceTest`: pelestarian status `belum_terukur`, paksaan `partial_transcript_only`, kalkulasi *delta* antar-siklus, dan pelestarian `custom_notes`.
+* **Feature Tests:**
+  * `SqlitePragmaTest` (menggunakan file SQLite sementara karena `:memory:` selalu memakai journal `memory`): verifikasi `foreign_keys = 1` dan `journal_mode = wal`.
+  * `RawEvidenceIntegrityTest`: memastikan `raw_answer` dan `raw_transcript` dengan spasi awal/akhir, baris kosong, dan *filler words* tersimpan identik byte-per-byte melalui HTTP POST `/autosave` & `/complete`.
+  * `StageGuardrailTest`: penolakan *override* tanpa alasan, penolakan `band_status != 'partial_transcript_only'` tanpa audio/review, penguncian urutan stage, dan larangan dua *cycle* `in_progress`.
+  * `SqliteBackupRestoreTest`: pembuatan snapshot `VACUUM INTO`, pembuatan *safety snapshot* sebelum *restore*, dan penolakan *path traversal* (`../`).
