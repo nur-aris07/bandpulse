@@ -1,0 +1,9 @@
+{
+    "state": "completed",
+    "step": "done",
+    "job_id": "01MAPJ6FQXM5B6AX2TBCMF4581",
+    "restored_from": "bandpulse-20261225-051930.sqlite",
+    "safety_snapshot": "pre-restore-20261225-121820.sqlite",
+    "error": null,
+    "updated_at": "2026-12-25T12:18:20+00:00"
+}

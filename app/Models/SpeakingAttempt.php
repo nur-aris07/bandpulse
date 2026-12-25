@@ -22,6 +22,7 @@ class SpeakingAttempt extends Model
         'score_lr',
         'score_gra',
         'score_p',
+        'estimated_band',
         'band_status',
         'word_finding_issue',
         'sentence_issue',
@@ -46,6 +47,7 @@ class SpeakingAttempt extends Model
             'score_lr' => 'float',
             'score_gra' => 'float',
             'score_p' => 'float',
+            'estimated_band' => 'float',
             'confidence_score' => 'integer',
             'fatigue_score' => 'integer',
         ];

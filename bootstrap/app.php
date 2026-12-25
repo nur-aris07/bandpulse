@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\ConvertEmptyStringsExceptRawEvidence;
+use App\Http\Middleware\EnsureSqliteNotRestoring;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(EnsureSqliteNotRestoring::class);
         $middleware->trimStrings(except: [
             'raw_answer',
             'raw_transcript',

@@ -122,6 +122,6 @@
         </div>
     </form>
 
-    <x-error-tag-matrix :cycle="$cycle" skill="writing" :errors="$errors" :errorCodes="$errorCodes" :errorCategories="$errorCategories" />
+    <x-error-tag-matrix :cycle="$cycle" skill="writing" :errorItems="$errorItems" :errorCodes="$errorCodes" :errorCategories="$errorCategories" />
 </div>
 @endsection

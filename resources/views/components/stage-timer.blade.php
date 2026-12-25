@@ -12,7 +12,10 @@
 >
     <div class="flex items-center gap-4">
         <div>
-            <div class="text-[11px] uppercase tracking-wide text-text-muted">Countdown ({{ $stageLog->planned_minutes }} mnt)</div>
+            <div class="text-[11px] uppercase tracking-wide text-text-muted flex items-center gap-1">
+                <x-icon name="clock" class="w-3.5 h-3.5" />
+                <span>Countdown ({{ $stageLog->planned_minutes }} mnt)</span>
+            </div>
             <div class="text-2xl font-mono font-bold tabular-nums" :class="overtime ? 'text-status-danger' : 'text-text-primary'" x-text="formattedTime">
                 {{ gmdate('H:i:s', max(0, (int) ($stageLog->timer_remaining_seconds ?? ($stageLog->planned_minutes * 60)))) }}
             </div>

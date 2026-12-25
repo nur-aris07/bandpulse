@@ -9,6 +9,19 @@ use Illuminate\Support\Collection;
 
 class BandCalculatorService
 {
+    public function calculateEfsetOverallFromSkills(
+        ?float $listening,
+        ?float $reading,
+        ?float $writing,
+        ?float $speaking,
+    ): ?float {
+        if ($listening === null || $reading === null || $writing === null || $speaking === null) {
+            return null;
+        }
+
+        return round(max(0.0, min(100.0, ($listening + $reading + $writing + $speaking) / 4.0)), 1);
+    }
+
     public function mapEfsetToCefr(?float $overallScore): ?string
     {
         if ($overallScore === null) {
@@ -110,17 +123,19 @@ class BandCalculatorService
             }
 
             if (
-                $attempt->score_fc === null
-                || $attempt->score_lr === null
-                || $attempt->score_gra === null
-                || $attempt->score_p === null
+                $attempt->score_fc !== null
+                && $attempt->score_lr !== null
+                && $attempt->score_gra !== null
+                && $attempt->score_p !== null
             ) {
+                $partBands[] = $this->roundToHalfBand(
+                    ($attempt->score_fc + $attempt->score_lr + $attempt->score_gra + $attempt->score_p) / 4.0,
+                );
+            } elseif ($attempt->estimated_band !== null) {
+                $partBands[] = $this->roundToHalfBand((float) $attempt->estimated_band);
+            } else {
                 return null;
             }
-
-            $partBands[] = $this->roundToHalfBand(
-                ($attempt->score_fc + $attempt->score_lr + $attempt->score_gra + $attempt->score_p) / 4.0,
-            );
         }
 
         return $this->roundToHalfBand(array_sum($partBands) / count($partBands));

@@ -4,11 +4,15 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use PDO;
 use RuntimeException;
+use Throwable;
 
 class SqliteBackupService
 {
+    private const LOCK_STALE_SECONDS = 120;
+
     public function backupDirectory(): string
     {
         $relative = (string) config('bandpulse.storage.backups_dir', 'bandpulse/backups');
@@ -19,6 +23,88 @@ class SqliteBackupService
         }
 
         return $path;
+    }
+
+    public function lockFilePath(): string
+    {
+        return storage_path('framework/bandpulse-restore.lock');
+    }
+
+    public function statusFilePath(): string
+    {
+        return storage_path('framework/bandpulse-restore-status.json');
+    }
+
+    public function isRestoreLocked(): bool
+    {
+        $lockPath = $this->lockFilePath();
+        if (! is_file($lockPath)) {
+            return false;
+        }
+
+        $age = time() - (int) filemtime($lockPath);
+        if ($age > self::LOCK_STALE_SECONDS) {
+            @unlink($lockPath);
+            $this->writeRestoreStatus([
+                'state' => 'failed',
+                'step' => 'stale_lock_cleared',
+                'error' => 'Proses restore sebelumnya melebihi batas waktu dan lock telah dibersihkan.',
+            ]);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function readRestoreStatus(): array
+    {
+        $path = $this->statusFilePath();
+        if (! is_file($path)) {
+            return [
+                'state' => 'idle',
+                'step' => null,
+                'job_id' => null,
+                'restored_from' => null,
+                'safety_snapshot' => null,
+                'error' => null,
+                'updated_at' => null,
+            ];
+        }
+
+        $decoded = json_decode((string) file_get_contents($path), true);
+
+        return is_array($decoded) ? $decoded : ['state' => 'idle'];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function writeRestoreStatus(array $data): void
+    {
+        $payload = array_merge([
+            'state' => 'idle',
+            'step' => null,
+            'job_id' => null,
+            'restored_from' => null,
+            'safety_snapshot' => null,
+            'error' => null,
+        ], $data, [
+            'updated_at' => now()->toIso8601String(),
+        ]);
+
+        $path = $this->statusFilePath();
+        $dir = dirname($path);
+        if (! is_dir($dir)) {
+            File::makeDirectory($dir, 0755, true);
+        }
+
+        $tmp = $path.'.tmp';
+        file_put_contents($tmp, json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        @rename($tmp, $path);
     }
 
     /**
@@ -85,12 +171,7 @@ class SqliteBackupService
         ];
     }
 
-    /**
-     * Safely restores a SQLite backup after validating path traversal and taking a safety snapshot.
-     *
-     * @return array{restored_from: string, safety_snapshot: string}
-     */
-    public function restoreBackup(string $filename): array
+    public function resolveAndValidateBackupPath(string $filename): string
     {
         if (! preg_match('/^[A-Za-z0-9._-]+\.sqlite$/', $filename)) {
             throw new RuntimeException('Nama file backup tidak valid.');
@@ -110,32 +191,164 @@ class SqliteBackupService
 
         $this->assertValidSqliteFile($candidate);
 
-        $safety = $this->createBackup('pre-restore');
+        return $candidate;
+    }
+
+    /**
+     * Atomically restores a SQLite backup with lock, safety snapshot, WAL checkpoint, quarantine, and rollback.
+     *
+     * @return array{restored_from: string, safety_snapshot: string}
+     */
+    public function restoreBackup(string $filename, ?string $jobId = null): array
+    {
+        $jobId = $jobId ?: (string) Str::ulid();
+        $candidate = $this->resolveAndValidateBackupPath($filename);
 
         $databasePath = (string) config('database.connections.sqlite.database');
         if ($databasePath === ':memory:') {
             throw new RuntimeException('Restore tidak didukung untuk koneksi SQLite in-memory.');
         }
 
-        DB::disconnect('sqlite');
+        $lockHandle = $this->acquireLock($jobId);
+        $quarantinePath = null;
+        $incomingPath = null;
 
-        if (! copy($candidate, $databasePath)) {
-            throw new RuntimeException('Gagal menyalin file backup ke database aktif.');
+        try {
+            $this->writeRestoreStatus([
+                'state' => 'running',
+                'step' => 'snapshot_and_checkpoint',
+                'job_id' => $jobId,
+                'restored_from' => $filename,
+            ]);
+
+            $safety = $this->createBackup('pre-restore');
+            DB::connection('sqlite')->statement('PRAGMA wal_checkpoint(TRUNCATE);');
+
+            $this->writeRestoreStatus([
+                'state' => 'running',
+                'step' => 'disconnect_and_swap',
+                'job_id' => $jobId,
+                'restored_from' => $filename,
+                'safety_snapshot' => $safety['filename'],
+            ]);
+
+            DB::disconnect('sqlite');
+            DB::purge('sqlite');
+            gc_collect_cycles();
+
+            $quarantinePath = "{$databasePath}.quarantine-{$jobId}";
+            $incomingPath = "{$databasePath}.incoming-{$jobId}";
+
+            if (! copy($candidate, $incomingPath)) {
+                throw new RuntimeException('Gagal menyalin kandidat backup sementara.');
+            }
+
+            if (is_file($databasePath)) {
+                $this->renameWithRetry($databasePath, $quarantinePath);
+            }
+
+            $this->deleteSidecars($databasePath);
+            $this->renameWithRetry($incomingPath, $databasePath);
+            $incomingPath = null;
+
+            $this->assertValidSqliteFile($databasePath);
+            $this->applyRuntimePragmas($databasePath);
+
+            if ($quarantinePath !== null && is_file($quarantinePath)) {
+                @unlink($quarantinePath);
+            }
+
+            $this->writeRestoreStatus([
+                'state' => 'completed',
+                'step' => 'done',
+                'job_id' => $jobId,
+                'restored_from' => $filename,
+                'safety_snapshot' => $safety['filename'],
+            ]);
+
+            return [
+                'restored_from' => $filename,
+                'safety_snapshot' => $safety['filename'],
+            ];
+        } catch (Throwable $exception) {
+            if ($incomingPath !== null && is_file($incomingPath)) {
+                @unlink($incomingPath);
+            }
+
+            if ($quarantinePath !== null && is_file($quarantinePath)) {
+                $this->deleteSidecars($databasePath);
+                @rename($quarantinePath, $databasePath);
+            }
+
+            $this->writeRestoreStatus([
+                'state' => 'failed',
+                'step' => 'rolled_back',
+                'job_id' => $jobId,
+                'restored_from' => $filename,
+                'error' => $exception->getMessage(),
+            ]);
+
+            throw $exception;
+        } finally {
+            if (is_resource($lockHandle)) {
+                fclose($lockHandle);
+            }
+            @unlink($this->lockFilePath());
+        }
+    }
+
+    /**
+     * @return resource
+     */
+    private function acquireLock(string $jobId)
+    {
+        $lockPath = $this->lockFilePath();
+        $dir = dirname($lockPath);
+        if (! is_dir($dir)) {
+            File::makeDirectory($dir, 0755, true);
         }
 
+        if ($this->isRestoreLocked()) {
+            throw new RuntimeException('Proses restore SQLite lain sedang berjalan.');
+        }
+
+        $handle = @fopen($lockPath, 'x');
+        if ($handle === false) {
+            throw new RuntimeException('Tidak dapat membuat lock restore SQLite.');
+        }
+
+        fwrite($handle, (string) json_encode([
+            'job_id' => $jobId,
+            'pid' => getmypid(),
+            'started_at' => now()->toIso8601String(),
+        ]));
+        fflush($handle);
+
+        return $handle;
+    }
+
+    private function renameWithRetry(string $from, string $to): void
+    {
+        $lastError = null;
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            if (@rename($from, $to)) {
+                return;
+            }
+            $lastError = "Percobaan rename gagal ({$attempt}) dari {$from} ke {$to}.";
+            usleep(200000);
+        }
+
+        throw new RuntimeException($lastError ?? 'Gagal memindahkan file database.');
+    }
+
+    private function deleteSidecars(string $databasePath): void
+    {
         foreach (['-wal', '-shm'] as $suffix) {
             $sidecar = $databasePath.$suffix;
-            if (File::exists($sidecar)) {
-                File::delete($sidecar);
+            if (is_file($sidecar)) {
+                @unlink($sidecar);
             }
         }
-
-        DB::reconnect('sqlite');
-
-        return [
-            'restored_from' => $filename,
-            'safety_snapshot' => $safety['filename'],
-        ];
     }
 
     private function assertValidSqliteFile(string $path): void
@@ -147,5 +360,14 @@ class SqliteBackupService
         if ($result !== 'ok') {
             throw new RuntimeException('Integritas file backup SQLite gagal diverifikasi.');
         }
+    }
+
+    private function applyRuntimePragmas(string $path): void
+    {
+        $pdo = new PDO("sqlite:{$path}");
+        $pdo->exec('PRAGMA foreign_keys = ON;');
+        $pdo->exec('PRAGMA journal_mode = WAL;');
+        $pdo->exec('PRAGMA busy_timeout = 5000;');
+        $pdo = null;
     }
 }

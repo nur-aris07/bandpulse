@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'BandPulse') — S2 English Self-Assessment Tracker</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/brand/bandpulse-app-icon-squircle.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/brand/bandpulse-app-icon-squircle.png') }}">
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     @else
@@ -36,36 +38,44 @@
     <div class="flex min-h-screen flex-col lg:flex-row">
         {{-- Desktop Left Sidebar (5 Main Areas per USER_FLOW.md) --}}
         <aside class="no-print hidden lg:flex lg:w-60 lg:flex-col lg:fixed lg:inset-y-0 bg-bg-surface border-r border-border-subtle">
-            <div class="flex h-14 items-center gap-2.5 px-5 border-b border-border-subtle">
-                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-primary text-white font-bold text-sm">BP</div>
-                <div>
-                    <div class="text-sm font-semibold tracking-tight text-text-primary">BandPulse</div>
-                    <div class="text-[11px] text-text-muted">S2 Diagnostic Tracker</div>
-                </div>
+            <div class="flex h-14 items-center gap-2 px-4 border-b border-border-subtle">
+                <img src="{{ asset('images/brand/bandpulse-logo-mark-only.svg') }}" alt="BandPulse" class="h-7 w-7 object-contain shrink-0">
+                <img src="{{ asset('images/brand/bandpulse-wordmark-dark-transparent.svg') }}" alt="BandPulse" class="h-5 w-auto object-contain">
             </div>
 
             <nav class="flex-1 px-3 py-4 flex flex-col gap-1 text-sm">
                 <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('dashboard') ? 'bg-accent-primary/20 text-white border border-accent-primary/40' : 'text-text-secondary hover:bg-bg-elevated hover:text-text-primary' }}">
+                    <x-icon name="layout-dashboard" />
                     <span>Dashboard</span>
                 </a>
                 <a href="{{ $runnerUrl }}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('stages.*', 'cycles.create', 'cycles.show') ? 'bg-accent-primary/20 text-white border border-accent-primary/40' : 'text-text-secondary hover:bg-bg-elevated hover:text-text-primary' }}">
+                    <x-icon name="player-play" />
                     <span>Stage Runner</span>
                 </a>
                 <a href="{{ route('question-bank.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('question-bank.*') ? 'bg-accent-primary/20 text-white border border-accent-primary/40' : 'text-text-secondary hover:bg-bg-elevated hover:text-text-primary' }}">
+                    <x-icon name="books" />
                     <span>Question Bank</span>
                 </a>
                 <a href="{{ $reportUrl }}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('reports.*') ? 'bg-accent-primary/20 text-white border border-accent-primary/40' : 'text-text-secondary hover:bg-bg-elevated hover:text-text-primary' }}">
+                    <x-icon name="report-analytics" />
                     <span>Diagnostic Report</span>
                 </a>
                 <a href="{{ route('settings.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg {{ request()->routeIs('settings.*') ? 'bg-accent-primary/20 text-white border border-accent-primary/40' : 'text-text-secondary hover:bg-bg-elevated hover:text-text-primary' }}">
+                    <x-icon name="settings" />
                     <span>Settings &amp; Backup</span>
                 </a>
             </nav>
 
-            <div class="p-4 border-t border-border-subtle text-xs text-text-muted">
+            <div class="p-4 border-t border-border-subtle text-xs text-text-muted flex flex-col gap-2">
+                <a href="{{ route('docs.index') }}" class="inline-flex items-center gap-2 text-text-secondary hover:text-text-primary">
+                    <x-icon name="book-2" class="w-3.5 h-3.5" />
+                    <span>Panduan / Docs</span>
+                </a>
                 @if ($navActiveCycle)
-                    <div class="text-text-secondary font-medium">Cycle #{{ $navActiveCycle->cycle_number }} Aktif</div>
-                    <div class="mt-1 tabular-nums">Stage {{ $navActiveCycle->current_stage }} / 7</div>
+                    <div>
+                        <div class="text-text-secondary font-medium">Cycle #{{ $navActiveCycle->cycle_number }} Aktif</div>
+                        <div class="mt-0.5 tabular-nums">Stage {{ $navActiveCycle->current_stage }} / 7</div>
+                    </div>
                 @else
                     <div>Tidak ada cycle aktif</div>
                 @endif
@@ -76,15 +86,21 @@
         <div class="flex-1 lg:pl-60 flex flex-col min-h-screen pb-16 lg:pb-0">
             {{-- Top Bar --}}
             <header class="no-print sticky top-0 z-20 flex h-14 items-center justify-between px-4 lg:px-6 bg-bg-surface/95 backdrop-blur border-b border-border-subtle">
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2.5">
+                    <img src="{{ asset('images/brand/bandpulse-logo-mark-only.svg') }}" alt="BandPulse" class="lg:hidden h-6 w-6 object-contain">
                     <span class="lg:hidden font-semibold text-sm text-text-primary">BandPulse</span>
                     <span class="hidden sm:inline text-sm text-text-secondary">@yield('header_title', 'Dashboard Tracker')</span>
                 </div>
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2.5">
+                    <a href="{{ route('docs.index') }}" class="inline-flex items-center gap-1.5 rounded-md bg-bg-elevated border border-border-subtle px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary">
+                        <x-icon name="book-2" class="w-3.5 h-3.5" />
+                        <span>Docs</span>
+                    </a>
                     <form action="{{ route('backups.create') }}" method="POST">
                         @csrf
-                        <button type="submit" class="rounded-md bg-bg-elevated border border-border-subtle px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary cursor-pointer">
-                            Backup SQLite
+                        <button type="submit" class="inline-flex items-center gap-1.5 rounded-md bg-bg-elevated border border-border-subtle px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary cursor-pointer">
+                            <x-icon name="database-export" class="w-3.5 h-3.5" />
+                            <span>Backup SQLite</span>
                         </button>
                     </form>
                 </div>

@@ -73,7 +73,7 @@ class StageRunnerController extends Controller
                 'stage' => 2,
                 'stageLog' => $stageLog,
                 'result' => $cycle->listeningReadingResults->firstWhere('skill', 'listening'),
-                'errors' => $cycle->errorItems->where('skill', 'listening')->values(),
+                'errorItems' => $cycle->errorItems->where('skill', 'listening')->values(),
                 'assignedSet' => $assignmentsBySkill->get('listening')?->questionSet,
                 'errorCodes' => config('bandpulse.error_codes.listening', []),
                 'errorCategories' => config('bandpulse.error_categories', []),
@@ -83,7 +83,7 @@ class StageRunnerController extends Controller
                 'stage' => 3,
                 'stageLog' => $stageLog,
                 'result' => $cycle->listeningReadingResults->firstWhere('skill', 'reading'),
-                'errors' => $cycle->errorItems->where('skill', 'reading')->values(),
+                'errorItems' => $cycle->errorItems->where('skill', 'reading')->values(),
                 'assignedSet' => $assignmentsBySkill->get('reading')?->questionSet,
                 'errorCodes' => config('bandpulse.error_codes.reading', []),
                 'errorCategories' => config('bandpulse.error_categories', []),
@@ -99,7 +99,7 @@ class StageRunnerController extends Controller
                 'assignedSet' => $assignmentsBySkill->get('academic')?->questionSet,
                 'readinessSummary' => $this->calculator->calculateAcademicReadiness($cycle->academicReadinessItems),
                 'benchmark' => (float) config('bandpulse.academic_readiness_benchmark', 4.0),
-                'errors' => $cycle->errorItems->where('skill', 'academic')->values(),
+                'errorItems' => $cycle->errorItems->where('skill', 'academic')->values(),
                 'errorCodes' => config('bandpulse.error_codes.academic', []),
                 'errorCategories' => config('bandpulse.error_categories', []),
             ]),
@@ -310,7 +310,7 @@ class StageRunnerController extends Controller
             'task1Prompt' => $task1?->prompt_text ?: ($task1Item?->prompt_text ?? 'Summarise the provided chart/data in at least 150 words.'),
             'task2Prompt' => $task2?->prompt_text ?: ($task2Item?->prompt_text ?? 'Write an academic essay responding to the prompt in at least 250 words.'),
             'compositeBand' => $this->calculator->calculateWritingComposite($task1, $task2),
-            'errors' => $cycle->errorItems->where('skill', 'writing')->values(),
+            'errorItems' => $cycle->errorItems->where('skill', 'writing')->values(),
             'errorCodes' => config('bandpulse.error_codes.writing', []),
             'errorCategories' => config('bandpulse.error_categories', []),
         ]);
@@ -334,7 +334,7 @@ class StageRunnerController extends Controller
             'assignedSet' => $assignedSet,
             'promptsByPart' => $promptsByPart,
             'attempts' => $attempts,
-            'errors' => $cycle->errorItems->where('skill', 'speaking')->values(),
+            'errorItems' => $cycle->errorItems->where('skill', 'speaking')->values(),
             'errorCodes' => config('bandpulse.error_codes.speaking', []),
             'errorCategories' => config('bandpulse.error_categories', []),
         ]);
@@ -363,7 +363,8 @@ class StageRunnerController extends Controller
     private function saveStage1(Request $request, AssessmentCycle $cycle): void
     {
         $validated = $request->validate([
-            'overall_score' => ['required', 'numeric', 'between:0,100'],
+            'input_mode' => ['nullable', 'in:components,overall_only'],
+            'overall_score' => ['nullable', 'numeric', 'between:0,100'],
             'listening_score' => ['nullable', 'numeric', 'between:0,100'],
             'reading_score' => ['nullable', 'numeric', 'between:0,100'],
             'writing_score' => ['nullable', 'numeric', 'between:0,100'],
@@ -375,22 +376,62 @@ class StageRunnerController extends Controller
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
+        $inputMode = $validated['input_mode'] ?? (
+            ($validated['listening_score'] ?? null) !== null
+            || ($validated['reading_score'] ?? null) !== null
+            || ($validated['writing_score'] ?? null) !== null
+            || ($validated['speaking_score'] ?? null) !== null
+                ? 'components'
+                : 'overall_only'
+        );
+
+        if ($inputMode === 'components') {
+            foreach (['listening_score', 'reading_score', 'writing_score', 'speaking_score'] as $skillKey) {
+                if (! isset($validated[$skillKey]) || $validated[$skillKey] === '') {
+                    throw ValidationException::withMessages([
+                        $skillKey => 'Keempat skor skill wajib diisi pada mode Detail Komponen.',
+                    ]);
+                }
+            }
+
+            $listeningScore = (float) $validated['listening_score'];
+            $readingScore = (float) $validated['reading_score'];
+            $writingScore = (float) $validated['writing_score'];
+            $speakingScore = (float) $validated['speaking_score'];
+            $overallScore = $this->calculator->calculateEfsetOverallFromSkills(
+                $listeningScore,
+                $readingScore,
+                $writingScore,
+                $speakingScore,
+            );
+        } else {
+            if (! isset($validated['overall_score']) || $validated['overall_score'] === '') {
+                throw ValidationException::withMessages([
+                    'overall_score' => 'Overall Score wajib diisi pada mode Overall Saja.',
+                ]);
+            }
+
+            $overallScore = (float) $validated['overall_score'];
+            $listeningScore = null;
+            $readingScore = null;
+            $writingScore = null;
+            $speakingScore = null;
+        }
+
         $screenshotRef = $validated['screenshot_ref'] ?? null;
         if ($request->hasFile('screenshot_upload')) {
             $screenshotRef = $this->storeEvidenceFile($request, 'screenshot_upload', $cycle);
         }
-
-        $overallScore = (float) $validated['overall_score'];
 
         EfsetResult::query()->updateOrCreate(
             ['cycle_id' => $cycle->id],
             [
                 'overall_score' => $overallScore,
                 'overall_cefr' => $this->calculator->mapEfsetToCefr($overallScore),
-                'listening_score' => $validated['listening_score'] ?? null,
-                'reading_score' => $validated['reading_score'] ?? null,
-                'writing_score' => $validated['writing_score'] ?? null,
-                'speaking_score' => $validated['speaking_score'] ?? null,
+                'listening_score' => $listeningScore,
+                'reading_score' => $readingScore,
+                'writing_score' => $writingScore,
+                'speaking_score' => $speakingScore,
                 'screenshot_ref' => $screenshotRef,
                 'certificate_ref' => $validated['certificate_ref'] ?? null,
                 'taken_at' => $validated['taken_at'] ?? now()->toDateString(),
@@ -469,6 +510,7 @@ class StageRunnerController extends Controller
             $data = (array) ($tasks[$taskType] ?? []);
             $rawAnswer = array_key_exists('raw_answer', $data) ? (string) ($data['raw_answer'] ?? '') : '';
 
+            $inputMode = (string) ($data['input_mode'] ?? 'components');
             $scoreTr = isset($data['score_tr']) && $data['score_tr'] !== '' ? (float) $data['score_tr'] : null;
             $scoreCc = isset($data['score_cc']) && $data['score_cc'] !== '' ? (float) $data['score_cc'] : null;
             $scoreLr = isset($data['score_lr']) && $data['score_lr'] !== '' ? (float) $data['score_lr'] : null;
@@ -482,7 +524,17 @@ class StageRunnerController extends Controller
                 ]);
             }
 
-            $estimatedBand = $this->calculator->calculateWritingTaskBand($scoreTr, $scoreCc, $scoreLr, $scoreGra);
+            if ($inputMode === 'overall_only') {
+                $scoreTr = null;
+                $scoreCc = null;
+                $scoreLr = null;
+                $scoreGra = null;
+                $estimatedBand = isset($data['estimated_band']) && $data['estimated_band'] !== ''
+                    ? $this->calculator->roundToHalfBand((float) $data['estimated_band'])
+                    : null;
+            } else {
+                $estimatedBand = $this->calculator->calculateWritingTaskBand($scoreTr, $scoreCc, $scoreLr, $scoreGra);
+            }
 
             WritingAttempt::query()->updateOrCreate(
                 ['cycle_id' => $cycle->id, 'task_type' => $taskType],
@@ -532,10 +584,23 @@ class StageRunnerController extends Controller
                 $hasAudio = true;
             }
 
+            $inputMode = (string) ($data['input_mode'] ?? 'components');
             $fc = isset($data['score_fc']) && $data['score_fc'] !== '' ? (float) $data['score_fc'] : null;
             $lr = isset($data['score_lr']) && $data['score_lr'] !== '' ? (float) $data['score_lr'] : null;
             $gra = isset($data['score_gra']) && $data['score_gra'] !== '' ? (float) $data['score_gra'] : null;
             $p = isset($data['score_p']) && $data['score_p'] !== '' ? (float) $data['score_p'] : null;
+
+            if ($inputMode === 'overall_only') {
+                $fc = null;
+                $lr = null;
+                $gra = null;
+                $p = null;
+                $estimatedBand = isset($data['estimated_band']) && $data['estimated_band'] !== ''
+                    ? $this->calculator->roundToHalfBand((float) $data['estimated_band'])
+                    : null;
+            } else {
+                $estimatedBand = $this->calculator->calculateWritingTaskBand($fc, $lr, $gra, $p);
+            }
 
             $bandStatus = $this->calculator->resolveSpeakingBandStatus(
                 $hasAudio,
@@ -545,6 +610,10 @@ class StageRunnerController extends Controller
                 $gra,
                 $p,
             );
+
+            if ($inputMode === 'overall_only' && $estimatedBand !== null && ($hasAudio || $hasHumanReview)) {
+                $bandStatus = $hasHumanReview ? 'verified' : 'estimated';
+            }
 
             SpeakingAttempt::query()->updateOrCreate(
                 ['cycle_id' => $cycle->id, 'part_number' => $partNumber],
@@ -561,6 +630,7 @@ class StageRunnerController extends Controller
                     'score_lr' => $lr,
                     'score_gra' => $gra,
                     'score_p' => $p,
+                    'estimated_band' => $estimatedBand,
                     'band_status' => $bandStatus,
                     'word_finding_issue' => $data['word_finding_issue'] ?? null,
                     'sentence_issue' => $data['sentence_issue'] ?? null,

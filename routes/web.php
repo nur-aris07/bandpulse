@@ -4,12 +4,14 @@ use App\Http\Controllers\BackupController;
 use App\Http\Controllers\CycleController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DiagnosticReportController;
+use App\Http\Controllers\DocumentationController;
 use App\Http\Controllers\ProfileSettingsController;
 use App\Http\Controllers\QuestionBankController;
 use App\Http\Controllers\StageRunnerController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+Route::get('/docs', [DocumentationController::class, 'index'])->name('docs.index');
 
 Route::get('/cycles/create', [CycleController::class, 'create'])->name('cycles.create');
 Route::post('/cycles', [CycleController::class, 'store'])->name('cycles.store');
@@ -46,3 +48,4 @@ Route::put('/settings/profile', [ProfileSettingsController::class, 'update'])->n
 
 Route::post('/backups/sqlite', [BackupController::class, 'create'])->name('backups.create');
 Route::post('/backups/sqlite/restore', [BackupController::class, 'restore'])->name('backups.restore');
+Route::get('/backups/sqlite/restore-status', [BackupController::class, 'status'])->name('backups.restore.status');

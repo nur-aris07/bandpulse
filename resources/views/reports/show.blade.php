@@ -5,6 +5,15 @@
 
 @section('content')
 <div class="flex flex-col gap-6">
+    {{-- Print-Only Light Brand Header --}}
+    <div class="hidden print:flex items-center justify-between border-b border-slate-300 pb-4">
+        <img src="{{ asset('images/brand/bandpulse-horizontal-lockup-light.svg') }}" alt="BandPulse" class="h-9 w-auto object-contain">
+        <div class="text-right text-xs text-slate-600">
+            <div>Cycle #{{ $cycle->cycle_number }} — {{ $cycle->title }}</div>
+            <div>Target: IELTS {{ $cycle->target_ielts_snapshot }} / CEFR {{ $cycle->target_cefr_snapshot }}</div>
+        </div>
+    </div>
+
     {{-- Action Bar --}}
     <div class="no-print flex flex-wrap items-center justify-between gap-3">
         <div>

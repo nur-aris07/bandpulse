@@ -8,8 +8,13 @@
     {{-- Onboarding Panel (if profile id=1 not yet configured) --}}
     @if (! $profile->is_onboarded)
         <section class="rounded-xl bg-bg-surface border border-accent-secondary/40 p-5">
-            <h2 class="text-base font-semibold text-text-primary">Selamat Datang di BandPulse — Atur Target S2 Anda</h2>
-            <p class="text-xs text-text-secondary mt-1">Seluruh data tersimpan lokal di SQLite (offline-first). Lengkapi profil default sebelum memulai Cycle #1.</p>
+            <div class="flex items-center gap-3">
+                <img src="{{ asset('images/brand/bandpulse-primary-brandmark-dark.webp') }}" alt="BandPulse" loading="lazy" width="56" height="56" class="h-14 w-14 rounded-xl object-cover shrink-0 border border-border-subtle">
+                <div>
+                    <h2 class="text-base font-semibold text-text-primary">Selamat Datang di BandPulse — Atur Target S2 Anda</h2>
+                    <p class="text-xs text-text-secondary mt-1">Seluruh data tersimpan lokal di SQLite (offline-first). Lengkapi profil default sebelum memulai Cycle #1.</p>
+                </div>
+            </div>
             <form action="{{ route('settings.profile.update') }}" method="POST" class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
                 @csrf
                 @method('PUT')
@@ -118,6 +123,7 @@
                 </section>
             @else
                 <section class="rounded-xl bg-bg-surface border border-border-subtle p-6 text-center flex flex-col items-center gap-3">
+                    <img src="{{ asset('images/brand/bandpulse-primary-brandmark-dark.webp') }}" alt="BandPulse" loading="lazy" width="72" height="72" class="h-18 w-18 rounded-2xl object-cover border border-border-subtle">
                     <h1 class="text-2xl font-semibold tracking-tight text-text-primary">Continuous 7-Stage Diagnostic</h1>
                     <p class="text-sm text-text-secondary max-w-xl">
                         Mulai siklus evaluasi mandiri bahasa Inggris (±390 menit aktif, dapat dijeda kapan saja) untuk memetakan kemampuan CEFR, skor IELTS 4 skill, Grammar/Vocabulary, dan kesiapan kuliah S2.
