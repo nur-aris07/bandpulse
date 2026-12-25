@@ -1,0 +1,109 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+class AssessmentCycle extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'profile_id',
+        'cycle_number',
+        'title',
+        'status',
+        'current_stage',
+        'target_ielts_snapshot',
+        'target_cefr_snapshot',
+        'started_at',
+        'completed_at',
+        'general_notes',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'profile_id' => 'integer',
+            'cycle_number' => 'integer',
+            'current_stage' => 'integer',
+            'target_ielts_snapshot' => 'float',
+        ];
+    }
+
+    public function profile(): BelongsTo
+    {
+        return $this->belongsTo(UserProfile::class, 'profile_id');
+    }
+
+    public function stage0Checklists(): HasMany
+    {
+        return $this->hasMany(Stage0Checklist::class, 'cycle_id');
+    }
+
+    public function stageLogs(): HasMany
+    {
+        return $this->hasMany(StageLog::class, 'cycle_id')->orderBy('stage_number');
+    }
+
+    public function efsetResult(): HasOne
+    {
+        return $this->hasOne(EfsetResult::class, 'cycle_id');
+    }
+
+    public function listeningReadingResults(): HasMany
+    {
+        return $this->hasMany(ListeningReadingResult::class, 'cycle_id');
+    }
+
+    public function errorItems(): HasMany
+    {
+        return $this->hasMany(ErrorItem::class, 'cycle_id')->orderByDesc('id');
+    }
+
+    public function writingAttempts(): HasMany
+    {
+        return $this->hasMany(WritingAttempt::class, 'cycle_id')->orderBy('task_type');
+    }
+
+    public function speakingAttempts(): HasMany
+    {
+        return $this->hasMany(SpeakingAttempt::class, 'cycle_id')->orderBy('part_number');
+    }
+
+    public function academicReadinessItems(): HasMany
+    {
+        return $this->hasMany(AcademicReadinessItem::class, 'cycle_id');
+    }
+
+    public function questionAssignments(): HasMany
+    {
+        return $this->hasMany(CycleQuestionAssignment::class, 'cycle_id');
+    }
+
+    public function grammarVocabularyMappings(): HasMany
+    {
+        return $this->hasMany(GrammarVocabularyMapping::class, 'cycle_id');
+    }
+
+    public function diagnosticReport(): HasOne
+    {
+        return $this->hasOne(DiagnosticReport::class, 'cycle_id');
+    }
+
+    public function completedStagesCount(): int
+    {
+        return $this->stageLogs->where('status', 'completed')->count();
+    }
+
+    public function remainingPlannedMinutes(): int
+    {
+        return (int) $this->stageLogs
+            ->where('status', '!=', 'completed')
+            ->sum('planned_minutes');
+    }
+}

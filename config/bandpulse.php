@@ -1,0 +1,204 @@
+<?php
+
+return [
+    'academic_readiness_benchmark' => 4.0,
+    'default_target_ielts' => 6.5,
+    'default_target_cefr' => 'B2',
+    'default_efset_cooldown_days' => 90,
+
+    'storage' => [
+        'backups_dir' => 'bandpulse/backups',
+        'evidence_dir' => 'bandpulse/evidence',
+    ],
+
+    'stages' => [
+        1 => ['name' => 'EF SET 4-Skill Baseline', 'planned_minutes' => 90, 'view' => 'stages.stage1-efset'],
+        2 => ['name' => 'Listening Lab', 'planned_minutes' => 40, 'view' => 'stages.stage2-listening'],
+        3 => ['name' => 'Reading Lab', 'planned_minutes' => 70, 'view' => 'stages.stage3-reading'],
+        4 => ['name' => 'Writing Workspace', 'planned_minutes' => 75, 'view' => 'stages.stage4-writing'],
+        5 => ['name' => 'Speaking Logger', 'planned_minutes' => 30, 'view' => 'stages.stage5-speaking'],
+        6 => ['name' => 'Academic Readiness', 'planned_minutes' => 60, 'view' => 'stages.stage6-academic'],
+        7 => ['name' => 'Diagnostic Report', 'planned_minutes' => 25, 'view' => 'reports.show'],
+    ],
+
+    'stage0_checklist' => [
+        'device_ready' => 'Laptop/komputer siap dengan baterai penuh atau terhubung charger',
+        'headphone_audio' => 'Headphone/earphone berfungsi jernih untuk sesi audio',
+        'mic_recorder' => 'Mikrofon/perekam suara lokal telah diuji untuk Speaking',
+        'stable_browser' => 'Browser bersih tanpa ekstensi penerjemah atau auto-correct aktif',
+        'timer_ready' => 'Timer aplikasi aktif dan notifikasi perangkat disenyapkan',
+        'notes_stationery' => 'Kertas & alat tulis tersedia untuk catatan Listening/Academic',
+        'no_assistive_tools' => 'Tidak membuka kamus, Google Translate, Grammarly, atau AI',
+        'quiet_room' => 'Ruangan kondusif tanpa gangguan eksternal selama sesi',
+        'archive_folder' => 'Folder arsip bukti lokal (screenshot EF SET & audio) telah disiapkan',
+    ],
+
+    'efset_cefr_ranges' => [
+        ['min' => 0.0, 'max' => 30.0, 'cefr' => 'A1', 'inclusive_min' => true],
+        ['min' => 30.0, 'max' => 40.0, 'cefr' => 'A2', 'inclusive_min' => false],
+        ['min' => 40.0, 'max' => 50.0, 'cefr' => 'B1', 'inclusive_min' => false],
+        ['min' => 50.0, 'max' => 60.0, 'cefr' => 'B2', 'inclusive_min' => false],
+        ['min' => 60.0, 'max' => 70.0, 'cefr' => 'C1', 'inclusive_min' => false],
+        ['min' => 70.0, 'max' => 100.0, 'cefr' => 'C2', 'inclusive_min' => false],
+    ],
+
+    'ielts_conversion' => [
+        'listening' => [
+            ['min' => 39, 'max' => 40, 'band' => 9.0],
+            ['min' => 37, 'max' => 38, 'band' => 8.5],
+            ['min' => 35, 'max' => 36, 'band' => 8.0],
+            ['min' => 32, 'max' => 34, 'band' => 7.5],
+            ['min' => 30, 'max' => 31, 'band' => 7.0],
+            ['min' => 26, 'max' => 29, 'band' => 6.5],
+            ['min' => 23, 'max' => 25, 'band' => 6.0],
+            ['min' => 18, 'max' => 22, 'band' => 5.5],
+            ['min' => 16, 'max' => 17, 'band' => 5.0],
+            ['min' => 13, 'max' => 15, 'band' => 4.5],
+            ['min' => 10, 'max' => 12, 'band' => 4.0],
+            ['min' => 6, 'max' => 9, 'band' => 3.5],
+            ['min' => 4, 'max' => 5, 'band' => 3.0],
+            ['min' => 2, 'max' => 3, 'band' => 2.5],
+            ['min' => 1, 'max' => 1, 'band' => 2.0],
+            ['min' => 0, 'max' => 0, 'band' => 0.0],
+        ],
+        'reading' => [
+            ['min' => 39, 'max' => 40, 'band' => 9.0],
+            ['min' => 37, 'max' => 38, 'band' => 8.5],
+            ['min' => 35, 'max' => 36, 'band' => 8.0],
+            ['min' => 33, 'max' => 34, 'band' => 7.5],
+            ['min' => 30, 'max' => 32, 'band' => 7.0],
+            ['min' => 27, 'max' => 29, 'band' => 6.5],
+            ['min' => 23, 'max' => 26, 'band' => 6.0],
+            ['min' => 19, 'max' => 22, 'band' => 5.5],
+            ['min' => 15, 'max' => 18, 'band' => 5.0],
+            ['min' => 13, 'max' => 14, 'band' => 4.5],
+            ['min' => 10, 'max' => 12, 'band' => 4.0],
+            ['min' => 8, 'max' => 9, 'band' => 3.5],
+            ['min' => 6, 'max' => 7, 'band' => 3.0],
+            ['min' => 4, 'max' => 5, 'band' => 2.5],
+            ['min' => 2, 'max' => 3, 'band' => 2.0],
+            ['min' => 1, 'max' => 1, 'band' => 1.0],
+            ['min' => 0, 'max' => 0, 'band' => 0.0],
+        ],
+    ],
+
+    'error_codes' => [
+        'listening' => [
+            'L01' => 'Distractor / Self-Correction Trap — Terjebak ralat informasi pembicara',
+            'L02' => 'Accent / Connected Speech Speed — Gagal menangkap aksen atau kecepatan bicara',
+            'L03' => 'Spelling / Number / Plural Dictation — Salah ejaan, angka, tanggal, atau akhiran -s',
+            'L04' => 'Unfamiliar Vocabulary / Idiom — Kosakata atau parafrasa audio tidak dikenali',
+            'L05' => 'Signposting / Topic Transition Missed — Kehilangan penanda perpindahan soal',
+            'L06' => 'Working Memory / Context Drift — Lupa konteks percakapan panjang (Part 3/4)',
+            'L07' => 'Instruction / Word Limit Violation — Melanggar batas jumlah kata/angka instruksi',
+            'L08' => 'Attention Drop / Listening Fatigue — Hilang konsentrasi di tengah audio',
+            'L09' => 'Unanswered / Blank Guess — Tidak terjawab atau menebak tanpa petunjuk',
+        ],
+        'reading' => [
+            'R01' => 'TFNG / YNNG Logic Trap — Tertukar antara False/No dan Not Given',
+            'R02' => 'Synonym / Paraphrase Mismatch — Gagal mengenali padanan kata antara soal & teks',
+            'R03' => 'Passage Time Misallocation — Kehabisan waktu di Passage 2/3',
+            'R04' => 'Skimming / Scanning Misread — Membaca paragraf yang salah atau terlewat detail kunci',
+            'R05' => 'Reference / Cohesion Tracking — Salah menafsirkan rujukan pronoun atau konjungsi',
+            'R06' => 'Matching Headings / Information Distractor — Terjebak detail minor dibanding ide utama',
+            'R07' => 'Academic Lexicon / Dense Syntax — Terhambat istilah akademik atau kalimat majemuk panjang',
+            'R08' => 'Reading Stamina / Fatigue — Penurunan fokus pada teks panjang',
+            'R09' => 'Unanswered / Rushed Guess — Soal kosong atau ditebak terburu-buru saat waktu habis',
+        ],
+        'writing' => [
+            'W01' => 'Task Response / Overview Kurang Tajam',
+            'W02' => 'Cohesion / Paragraphing Lemah',
+            'W03' => 'Lexical Repetition / Register Kurang Akademik',
+            'W04' => 'Complex Grammar / Clause Error',
+            'W05' => 'Under Word Count / Time Pressure',
+        ],
+        'speaking' => [
+            'S01' => 'Frequent Hesitation / Filler Overload',
+            'S02' => 'Word Recall / Lexical Gap',
+            'S03' => 'Tense / Agreement Slip Spontan',
+            'S04' => 'Pronunciation / Intonation Clarity',
+            'S05' => 'Underdeveloped Part 2/3 Argument',
+        ],
+        'academic' => [
+            'A01' => 'Journal Structure / Abstract Misread',
+            'A02' => 'Lecture Note-Taking Lag',
+            'A03' => 'Patchwriting / Weak Paraphrase',
+            'A04' => 'Unclear Critical Stance',
+            'A05' => 'Spontaneous Q&A Freeze',
+        ],
+    ],
+
+    'error_categories' => [
+        'language_ability' => 'Kemampuan Bahasa',
+        'test_technique' => 'Teknik Mengerjakan Tes',
+        'fatigue' => 'Kelelahan / Fokus',
+        'unknown' => 'Belum Teridentifikasi',
+    ],
+
+    'grammar_components' => [
+        'tenses_aspect' => 'Tenses & Aspect Consistency',
+        'agreement_articles' => 'Subject-Verb Agreement & Articles',
+        'clauses_conditionals' => 'Complex Clauses & Conditionals',
+        'passive_voice' => 'Passive Voice & Academic Agency',
+        'punctuation_syntax' => 'Punctuation & Sentence Boundaries',
+    ],
+
+    'vocabulary_components' => [
+        'academic_lexicon' => 'Academic Word List & Precision',
+        'collocations' => 'Natural Collocations',
+        'register_tone' => 'Formal Register & Hedging',
+        'word_formation' => 'Word Formation & Derivatives',
+        'paraphrase_range' => 'Paraphrasing & Synonym Range',
+    ],
+
+    'mapping_statuses' => [
+        'menguasai' => 'Menguasai',
+        'belum_konsisten' => 'Belum Konsisten',
+        'perlu_pengembangan' => 'Perlu Pengembangan',
+        'belum_terukur' => 'Belum Terukur',
+    ],
+
+    'academic_indicators' => [
+        'reading_comprehension' => 'Academic Reading Comprehension',
+        'listening_comprehension' => 'Lecture Listening Comprehension',
+        'note_taking' => 'Structured Note-Taking',
+        'summarising' => 'Academic Summarising',
+        'paraphrasing' => 'Accurate Paraphrasing',
+        'critical_thinking' => 'Critical Thinking & Synthesis',
+        'academic_presentation' => 'Academic Presentation Delivery',
+        'spontaneous_qa' => 'Spontaneous Academic Q&A',
+    ],
+
+    'academic_tasks' => [
+        '6.1' => [
+            'title' => 'Membaca Jurnal S2',
+            'duration' => '15 mnt',
+            'instructions' => 'Baca abstrak dan 1 bagian temuan dari artikel jurnal ilmiah di bidang studi Anda tanpa kamus. Catat pertanyaan riset, metodologi, dan 2 temuan utama.',
+        ],
+        '6.2' => [
+            'title' => 'Kuliah Tanpa Subtitle & Note-Taking',
+            'duration' => '10 mnt',
+            'instructions' => 'Simak 1 klip kuliah akademik berdurasi 5–7 menit tanpa subtitle. Gunakan metode Cornell atau bullet hierarkis untuk menangkap poin inti dan contoh.',
+        ],
+        '6.3' => [
+            'title' => 'Ringkasan Akademik (100–150 Kata)',
+            'duration' => '10 mnt',
+            'instructions' => 'Tulis ringkasan sepanjang 100–150 kata dari jurnal/kuliah sebelumnya menggunakan kalimat Anda sendiri tanpa menyalin kalimat utuh.',
+        ],
+        '6.4' => [
+            'title' => 'Paraphrasing Akademik',
+            'duration' => '8 mnt',
+            'instructions' => 'Pilih 2 kalimat padat dari sumber jurnal lalu tulis ulang dengan struktur kalimat dan pilihan kata berbeda sambil mempertahankan makna asli.',
+        ],
+        '6.5' => [
+            'title' => 'Opini & Argumen Kritis',
+            'duration' => '10 mnt',
+            'instructions' => 'Tulis 1 paragraf evaluasi kritis yang menyebutkan minimal 1 kekuatan, 1 keterbatasan bukti, dan implikasi praktis dari topik tersebut.',
+        ],
+        '6.6' => [
+            'title' => 'Presentasi Singkat & Tanya Jawab Spontan',
+            'duration' => '7 mnt',
+            'instructions' => 'Rekam/sampaikan ringkasan temuan selama 2 menit dalam gaya seminar, lalu jawab secara spontan 2 pertanyaan lanjutan tanpa membaca naskah.',
+        ],
+    ],
+];
