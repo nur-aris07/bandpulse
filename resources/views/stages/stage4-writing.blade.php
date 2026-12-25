@@ -42,7 +42,7 @@
                     minWords: {{ $t['min'] }},
                     autosaveUrl: '{{ route('stages.autosave', [$cycle, 4]) }}',
                     csrfToken: '{{ csrf_token() }}',
-                    storageKey: 'bandpulse-c{{ $cycle->id }}-{{ $t['key'] }}'
+                    storageKey: 'bandpulse-c{{ $cycle->public_id }}-{{ $t['key'] }}'
                 })"
                 class="grid grid-cols-1 lg:grid-cols-12 gap-5"
             >

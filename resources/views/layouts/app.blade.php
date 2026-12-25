@@ -93,6 +93,42 @@
                     <span class="hidden sm:inline text-sm text-text-secondary">@yield('header_title', 'Dashboard Tracker')</span>
                 </div>
                 <div class="flex items-center gap-2.5">
+                    <div class="relative" x-data>
+                        <button
+                            type="button"
+                            @click="$store.toasts.historyOpen = !$store.toasts.historyOpen"
+                            aria-label="Riwayat notifikasi"
+                            class="inline-flex items-center gap-1 rounded-md bg-bg-elevated border border-border-subtle px-2.5 py-1.5 text-xs text-text-secondary hover:text-text-primary cursor-pointer"
+                        >
+                            <x-icon name="bell" class="w-3.5 h-3.5" />
+                            <span class="tabular-nums" x-show="$store.toasts.history.length > 0" x-text="$store.toasts.history.length"></span>
+                        </button>
+                        <div
+                            x-show="$store.toasts.historyOpen"
+                            @click.outside="$store.toasts.historyOpen = false"
+                            style="display: none;"
+                            class="absolute right-0 mt-2 w-80 rounded-xl bg-bg-surface border border-border-subtle shadow-2xl p-3 z-40 text-xs"
+                        >
+                            <div class="flex items-center justify-between pb-2 border-b border-border-subtle">
+                                <span class="font-semibold text-text-primary">Riwayat Notifikasi</span>
+                                <button type="button" @click="$store.toasts.clearHistory()" class="text-text-muted hover:text-text-primary cursor-pointer">Bersihkan</button>
+                            </div>
+                            <div class="max-h-60 overflow-y-auto divide-y divide-border-subtle mt-1">
+                                <template x-if="$store.toasts.history.length === 0">
+                                    <div class="py-4 text-center text-text-muted">Belum ada notifikasi.</div>
+                                </template>
+                                <template x-for="(h, i) in $store.toasts.history" :key="i">
+                                    <div class="py-2 flex flex-col gap-0.5">
+                                        <div class="flex justify-between text-[11px] text-text-muted">
+                                            <span class="font-medium text-text-secondary" x-text="h.title"></span>
+                                            <span class="tabular-nums" x-text="h.time"></span>
+                                        </div>
+                                        <div class="text-text-primary" x-text="h.message"></div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
                     <a href="{{ route('docs.index') }}" class="inline-flex items-center gap-1.5 rounded-md bg-bg-elevated border border-border-subtle px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary">
                         <x-icon name="book-2" class="w-3.5 h-3.5" />
                         <span>Docs</span>
@@ -107,28 +143,8 @@
                 </div>
             </header>
 
-            {{-- Flash Messages --}}
-            <div class="no-print px-4 lg:px-6 pt-4 max-w-7xl w-full mx-auto">
-                @if (session('status'))
-                    <div class="mb-4 rounded-lg border border-status-success/40 bg-status-success/10 px-4 py-3 text-sm text-emerald-300">
-                        {{ session('status') }}
-                    </div>
-                @endif
-                @if (session('warning'))
-                    <div class="mb-4 rounded-lg border border-status-warning/40 bg-status-warning/10 px-4 py-3 text-sm text-amber-300">
-                        {{ session('warning') }}
-                    </div>
-                @endif
-                @if ($errors->any())
-                    <div class="mb-4 rounded-lg border border-status-danger/40 bg-status-danger/10 px-4 py-3 text-sm text-rose-300">
-                        <ul class="list-disc list-inside flex flex-col gap-1">
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-            </div>
+            {{-- Toast Notifications Stack --}}
+            <x-toast-stack />
 
             <main class="flex-1 px-4 lg:px-6 py-4 max-w-7xl w-full mx-auto">
                 @yield('content')
@@ -144,5 +160,6 @@
             <a href="{{ route('settings.index') }}" class="px-2 py-1 {{ request()->routeIs('settings.*') ? 'text-accent-secondary font-semibold' : 'text-text-secondary' }}">Pengaturan</a>
         </nav>
     </div>
+    <x-confirm-modal />
 </body>
 </html>

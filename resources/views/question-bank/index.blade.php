@@ -35,7 +35,19 @@
                         <td class="px-4 py-3">{{ $set->cefr_level ?? '-' }}</td>
                         <td class="px-4 py-3">{{ $set->is_active ? 'Aktif' : 'Nonaktif' }}</td>
                         <td class="px-4 py-3 text-right">
-                            <form action="{{ route('question-bank.toggle', $set) }}" method="POST" class="inline">
+                            <form
+                                action="{{ route('question-bank.toggle', $set) }}"
+                                method="POST"
+                                class="inline"
+                                @if ($set->is_active)
+                                    @submit.prevent="$store.confirmModal.confirmForm($event, {
+                                        title: 'Nonaktifkan Set Soal',
+                                        message: 'Set {{ $set->set_code }} tidak akan dipilih dalam rotasi siklus berikutnya. Lanjutkan?',
+                                        confirmText: 'Nonaktifkan',
+                                        variant: 'warning'
+                                    })"
+                                @endif
+                            >
                                 @csrf
                                 @method('PATCH')
                                 <button type="submit" class="text-xs text-accent-secondary hover:underline cursor-pointer">

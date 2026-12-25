@@ -11,8 +11,16 @@ export default function sqliteRestore({
         _poller: null,
 
         async startRestore(filename) {
-            if (!window.confirm(`Restore dari ${filename} akan membuat safety snapshot sebelum menimpa DB aktif. Lanjutkan?`)) {
-                return;
+            const modalStore = window.Alpine?.store('confirmModal');
+            if (modalStore) {
+                const ok = await modalStore.open({
+                    title: 'Konfirmasi Restore SQLite',
+                    message: `Restore dari ${filename} akan membuat safety snapshot sebelum menimpa database aktif. Lanjutkan?`,
+                    confirmText: 'Ya, Restore Sekarang',
+                    cancelText: 'Batal',
+                    variant: 'danger',
+                });
+                if (!ok) return;
             }
 
             this.restoring = true;
@@ -36,6 +44,7 @@ export default function sqliteRestore({
                     this.restoring = false;
                     this.state = 'failed';
                     this.error = data.message || 'Gagal memulai restore SQLite.';
+                    window.Alpine?.store('toasts')?.push({ type: 'error', title: 'Restore Gagal', message: this.error });
                     return;
                 }
 
@@ -44,6 +53,7 @@ export default function sqliteRestore({
                 this.restoring = false;
                 this.state = 'failed';
                 this.error = 'Koneksi ke server lokal terputus saat memulai restore.';
+                window.Alpine?.store('toasts')?.push({ type: 'error', title: 'Restore Gagal', message: this.error });
             }
         },
 
@@ -76,6 +86,7 @@ export default function sqliteRestore({
 
                     if (data.state === 'completed') {
                         this.message = `Restore selesai dari ${data.restored_from}. Memuat ulang halaman...`;
+                        window.Alpine?.store('toasts')?.push({ type: 'success', title: 'Restore Selesai', message: this.message });
                         setTimeout(() => window.location.reload(), 600);
                         return;
                     }
@@ -83,6 +94,7 @@ export default function sqliteRestore({
                     if (data.state === 'failed') {
                         this.restoring = false;
                         this.error = data.error || 'Restore gagal dan database dikembalikan ke snapshot awal.';
+                        window.Alpine?.store('toasts')?.push({ type: 'error', title: 'Restore Gagal', message: this.error });
                     }
                 } catch {
                     this.message = 'Menunggu server selesai menukar file SQLite...';

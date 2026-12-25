@@ -213,6 +213,45 @@ return [
         'belum_terukur' => 'Belum Terukur',
     ],
 
+    'mapping_status_rubric' => [
+        'belum_terukur' => '0 sampel bukti teramati pada siklus ini (wajib tetap Belum Terukur).',
+        'perlu_pengembangan' => '≥ 1 sampel bukti dengan pola kesalahan berulang/sistematis.',
+        'belum_konsisten' => '≥ 1 sampel bukti dengan akurasi sebagian, namun masih muncul slip di konteks kompleks.',
+        'menguasai' => '≥ 1 sampel bukti konsisten tepat dan natural di berbagai konteks akademik.',
+    ],
+
+    'evidence_sources' => [
+        'tenses_aspect' => ['error_codes' => ['W04', 'S03'], 'stages' => 'Writing / Speaking'],
+        'agreement_articles' => ['error_codes' => ['W04', 'S03'], 'stages' => 'Writing / Speaking'],
+        'clauses_conditionals' => ['error_codes' => ['W04', 'R07'], 'stages' => 'Writing / Reading'],
+        'passive_voice' => ['error_codes' => ['W04'], 'stages' => 'Writing'],
+        'punctuation_syntax' => ['error_codes' => ['W02', 'W04'], 'stages' => 'Writing'],
+        'academic_lexicon' => ['error_codes' => ['L04', 'R07', 'W03'], 'stages' => 'Listening / Reading / Writing'],
+        'collocations' => ['error_codes' => ['W03', 'S02'], 'stages' => 'Writing / Speaking'],
+        'register_tone' => ['error_codes' => ['W03'], 'stages' => 'Writing'],
+        'word_formation' => ['error_codes' => ['L03', 'W03'], 'stages' => 'Listening / Writing'],
+        'paraphrase_range' => ['error_codes' => ['R02', 'A03', 'W03'], 'stages' => 'Reading / Academic / Writing'],
+    ],
+
+    'academic_rubric' => [
+        1 => 'Belum Mampu — Tidak dapat menyelesaikan tugas tanpa kamus/terjemahan; ide pokok tidak tertangkap.',
+        2 => 'Sangat Terbatas — Hanya menangkap sebagian kecil informasi; banyak distorsi atau terhenti.',
+        3 => 'Cukup (Perlu Penguatan) — Menyelesaikan tugas dasar tetapi lambat atau masih bergantung pada pola sederhana.',
+        4 => 'Siap S2 (Benchmark) — Mandiri, akurat, dan terstruktur dalam batas waktu standar kuliah S2.',
+        5 => 'Sangat Siap — Presisi akademik tinggi, kritis, dan spontan tanpa hambatan bermakna.',
+    ],
+
+    'academic_indicators_meta' => [
+        'reading_comprehension' => ['source_task' => '6.1', 'error_codes' => ['A01'], 'skill_check' => 'reading'],
+        'listening_comprehension' => ['source_task' => '6.2', 'error_codes' => ['A02'], 'skill_check' => 'listening'],
+        'note_taking' => ['source_task' => '6.2', 'error_codes' => ['A02'], 'skill_check' => 'listening'],
+        'summarising' => ['source_task' => '6.3', 'error_codes' => ['A03'], 'skill_check' => 'writing'],
+        'paraphrasing' => ['source_task' => '6.4', 'error_codes' => ['A03'], 'skill_check' => 'writing'],
+        'critical_thinking' => ['source_task' => '6.5', 'error_codes' => ['A04'], 'skill_check' => 'writing'],
+        'academic_presentation' => ['source_task' => '6.6', 'error_codes' => ['A05'], 'skill_check' => 'speaking'],
+        'spontaneous_qa' => ['source_task' => '6.6', 'error_codes' => ['A05'], 'skill_check' => 'speaking'],
+    ],
+
     'academic_indicators' => [
         'reading_comprehension' => 'Academic Reading Comprehension',
         'listening_comprehension' => 'Lecture Listening Comprehension',

@@ -6,6 +6,7 @@ use App\Http\Requests\UpdateGrammarVocabMappingRequest;
 use App\Models\AssessmentCycle;
 use App\Models\GrammarVocabularyMapping;
 use App\Services\DiagnosticReportService;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -20,7 +21,29 @@ class DiagnosticReportController extends Controller
             'diagnosticReport',
             'stageLogs',
             'speakingAttempts',
+            'errorItems',
         ]);
+
+        $evidenceSources = config('bandpulse.evidence_sources', []);
+        $errorCountsByCode = $cycle->errorItems->groupBy('error_code')->map->count()->all();
+        $evidenceSummaryByKey = [];
+        foreach ($evidenceSources as $componentKey => $sourceMeta) {
+            $matchedErrors = 0;
+            foreach ($sourceMeta['error_codes'] ?? [] as $code) {
+                $matchedErrors += (int) ($errorCountsByCode[$code] ?? 0);
+            }
+            $evidenceSummaryByKey[$componentKey] = [
+                'stages' => $sourceMeta['stages'] ?? '-',
+                'error_codes' => $sourceMeta['error_codes'] ?? [],
+                'matched_errors' => $matchedErrors,
+            ];
+        }
+
+        $maxMappingUpdatedAt = $cycle->grammarVocabularyMappings->max('updated_at');
+        $reportGeneratedAt = $cycle->diagnosticReport?->generated_at;
+        $isReportStale = $reportGeneratedAt !== null
+            && $maxMappingUpdatedAt !== null
+            && $maxMappingUpdatedAt->gt(Carbon::parse((string) $reportGeneratedAt));
 
         return view('reports.show', [
             'cycle' => $cycle,
@@ -28,6 +51,9 @@ class DiagnosticReportController extends Controller
             'grammarMappings' => $cycle->grammarVocabularyMappings->where('domain', 'grammar')->values(),
             'vocabularyMappings' => $cycle->grammarVocabularyMappings->where('domain', 'vocabulary')->values(),
             'mappingStatuses' => config('bandpulse.mapping_statuses', []),
+            'mappingRubric' => config('bandpulse.mapping_status_rubric', []),
+            'evidenceSummaryByKey' => $evidenceSummaryByKey,
+            'isReportStale' => $isReportStale,
             'benchmark' => (float) config('bandpulse.academic_readiness_benchmark', 4.0),
             'canFinalizeReport' => $cycle->areCoreStagesCompleted(),
         ]);

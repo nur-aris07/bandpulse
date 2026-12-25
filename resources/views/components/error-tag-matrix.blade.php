@@ -55,7 +55,16 @@
                             <div class="text-text-secondary">{{ $errorItem->notes }}</div>
                         @endif
                     </div>
-                    <form action="{{ route('cycles.errors.destroy', [$cycle, $errorItem]) }}" method="POST">
+                    <form
+                        action="{{ route('cycles.errors.destroy', [$cycle, $errorItem]) }}"
+                        method="POST"
+                        @submit.prevent="$store.confirmModal.confirmForm($event, {
+                            title: 'Hapus Item Kesalahan',
+                            message: 'Hapus kode {{ $errorItem->error_code }} dari catatan error siklus ini?',
+                            confirmText: 'Ya, Hapus',
+                            variant: 'danger'
+                        })"
+                    >
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="text-rose-400 hover:text-rose-300 cursor-pointer inline-flex items-center gap-1">

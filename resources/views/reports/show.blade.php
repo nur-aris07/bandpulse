@@ -14,11 +14,24 @@
         </div>
     </div>
 
+    {{-- Pre-Finalize Draft Warning --}}
+    @if (! $canFinalizeReport)
+        <x-guardrail-banner>
+            Mode Draf Pratinjau: Stage 1–6 belum seluruhnya selesai, sehingga Stage 7 belum akan ditandai selesai penuh. Anda tetap dapat menyimpan pemetaan Grammar &amp; Vocabulary dan melihat pratinjau laporan.
+        </x-guardrail-banner>
+    @endif
+
+    @if ($isReportStale)
+        <x-guardrail-banner>
+            Pemetaan Grammar &amp; Vocabulary diperbarui setelah laporan terakhir dibuat. Klik <strong>2. Generate Ulang Laporan</strong> agar ringkasan laporan sinkron.
+        </x-guardrail-banner>
+    @endif
+
     {{-- Action Bar --}}
     <div class="no-print flex flex-wrap items-center justify-between gap-3">
         <div>
             <h1 class="text-xl font-semibold text-text-primary">Diagnostic Report — Cycle #{{ $cycle->cycle_number }}</h1>
-            <p class="text-xs text-text-muted">Target Snapshot: IELTS {{ $cycle->target_ielts_snapshot }} / CEFR {{ $cycle->target_cefr_snapshot }}</p>
+            <p class="text-xs text-text-muted">Target Snapshot: IELTS {{ number_format((float) $cycle->target_ielts_snapshot, 1) }} / CEFR {{ $cycle->target_cefr_snapshot }}</p>
         </div>
         <div class="flex flex-wrap gap-2">
             @if ($report)
@@ -26,48 +39,83 @@
                 <a href="{{ route('reports.export', [$cycle, 'json']) }}" class="rounded-lg bg-bg-elevated border border-border-subtle px-3 py-2 text-xs font-medium text-text-primary">Export JSON</a>
                 <button type="button" onclick="window.print()" class="rounded-lg bg-bg-elevated border border-border-subtle px-3 py-2 text-xs font-medium text-text-primary cursor-pointer">Cetak / PDF</button>
             @endif
-            <form action="{{ route('reports.generate', $cycle) }}" method="POST">
-                @csrf
-                <button type="submit" class="rounded-lg bg-accent-primary px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 cursor-pointer">
-                    {{ $report ? 'Generate Ulang Laporan' : 'Generate Diagnostic Report' }}
-                </button>
-            </form>
         </div>
     </div>
 
-    {{-- Pre-Generate Grammar & Vocabulary Mapping Review --}}
-    <section class="no-print rounded-xl bg-bg-surface border border-border-subtle p-5">
-        <h2 class="text-sm font-semibold text-text-primary mb-3">Tinjau Pemetaan Grammar &amp; Vocabulary (Sumber Kebenaran)</h2>
-        <form action="{{ route('reports.mappings.update', $cycle) }}" method="POST" class="flex flex-col gap-4">
+    {{-- Step 1: Pre-Generate Grammar & Vocabulary Mapping Review --}}
+    <section class="no-print surface-card rounded-xl bg-bg-surface p-5" x-data="{ isDirty: false }">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+                <h2 class="text-sm font-semibold text-text-primary">Langkah 1 — Tinjau &amp; Simpan Pemetaan Grammar &amp; Vocabulary</h2>
+                <p class="text-xs text-text-muted mt-0.5">Satuan jumlah bukti: <strong>sampel</strong> (<strong>0 = Belum Terukur</strong>). Perubahan manual akan tersimpan di snapshot laporan berikutnya.</p>
+            </div>
+            <span x-show="isDirty" class="rounded-full bg-status-warning/15 border border-status-warning/40 px-2.5 py-0.5 text-[11px] text-amber-300">Belum Disimpan</span>
+        </div>
+
+        <div class="mb-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px]">
+            @foreach ($mappingRubric as $rKey => $rDesc)
+                <div class="rounded-lg bg-bg-elevated/50 border border-border-subtle px-3 py-2">
+                    <div class="font-semibold text-text-primary">{{ $mappingStatuses[$rKey] ?? $rKey }}</div>
+                    <div class="text-text-muted mt-0.5">{{ $rDesc }}</div>
+                </div>
+            @endforeach
+        </div>
+
+        <form action="{{ route('reports.mappings.update', $cycle) }}" method="POST" @input="isDirty = true" @change="isDirty = true" class="flex flex-col gap-4">
             @csrf
             @method('PUT')
             @php $idx = 0; @endphp
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 @foreach ($grammarMappings->concat($vocabularyMappings) as $mapping)
+                    @php
+                        $sourceInfo = $evidenceSummaryByKey[$mapping->component_key] ?? null;
+                        $isManualAdjusted = !empty($mapping->sample_notes);
+                    @endphp
                     <div class="rounded-lg bg-bg-elevated/60 border border-border-subtle p-3 flex flex-col gap-2 text-xs">
                         <input type="hidden" name="mappings[{{ $idx }}][domain]" value="{{ $mapping->domain }}">
                         <input type="hidden" name="mappings[{{ $idx }}][component_key]" value="{{ $mapping->component_key }}">
-                        <div class="flex items-center justify-between">
+                        <div class="flex items-center justify-between gap-2">
                             <span class="font-medium text-text-primary">{{ $mapping->component_label }}</span>
-                            <span class="uppercase font-mono text-[10px] text-text-muted">{{ $mapping->domain }}</span>
+                            <div class="flex items-center gap-1.5">
+                                @if ($isManualAdjusted)
+                                    <span class="rounded bg-accent-primary/20 border border-accent-primary/40 px-1.5 py-0.5 text-[10px] text-indigo-200">Manual</span>
+                                @endif
+                                <span class="uppercase font-mono text-[10px] text-text-muted">{{ $mapping->domain }}</span>
+                            </div>
                         </div>
+                        @if ($sourceInfo)
+                            <div class="text-[11px] text-text-muted">
+                                Sumber: {{ $sourceInfo['stages'] }} • Error terkait: <strong class="tabular-nums text-text-secondary">{{ $sourceInfo['matched_errors'] }}</strong>
+                            </div>
+                        @endif
                         <div class="grid grid-cols-2 gap-2">
                             <select name="mappings[{{ $idx }}][status]" class="rounded-md px-2 py-1">
                                 @foreach ($mappingStatuses as $statusKey => $statusLabel)
                                     <option value="{{ $statusKey }}" @selected($mapping->status === $statusKey)>{{ $statusLabel }}</option>
                                 @endforeach
                             </select>
-                            <input type="number" min="0" name="mappings[{{ $idx }}][evidence_count]" value="{{ $mapping->evidence_count }}" placeholder="Bukti" class="rounded-md px-2 py-1 tabular-nums">
+                            <input type="number" min="0" name="mappings[{{ $idx }}][evidence_count]" value="{{ $mapping->evidence_count }}" placeholder="Jumlah sampel (0 = Belum Terukur)" class="rounded-md px-2 py-1 tabular-nums">
                         </div>
+                        <input type="text" name="mappings[{{ $idx }}][sample_notes]" value="{{ $mapping->sample_notes }}" placeholder="Catatan / kutipan bukti sampel (opsional)" class="rounded-md px-2 py-1 text-[11px]">
                     </div>
                     @php $idx++; @endphp
                 @endforeach
             </div>
-            <div class="flex justify-end">
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border-subtle">
                 <button type="submit" class="rounded-lg bg-accent-secondary px-4 py-2 text-xs font-semibold text-white cursor-pointer">
-                    Simpan Mapping
+                    1. Simpan Mapping
+                </button>
+                <button
+                    type="button"
+                    @click="if (isDirty) { $store.confirmModal.open({ title: 'Mapping Belum Disimpan', message: 'Ada perubahan pemetaan Grammar/Vocabulary yang belum disimpan. Tetap lanjut generate laporan dengan data lama?', confirmText: 'Tetap Generate', variant: 'warning' }).then((ok) => { if (ok) document.getElementById('generate-report-form').submit(); }); } else { document.getElementById('generate-report-form').submit(); }"
+                    class="rounded-lg bg-accent-primary px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 cursor-pointer"
+                >
+                    2. {{ $report ? 'Generate Ulang Laporan' : 'Generate Diagnostic Report' }}
                 </button>
             </div>
+        </form>
+        <form id="generate-report-form" action="{{ route('reports.generate', $cycle) }}" method="POST" class="hidden">
+            @csrf
         </form>
     </section>
 

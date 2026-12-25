@@ -10,6 +10,7 @@ use App\Models\ErrorItem;
 use App\Models\ListeningReadingResult;
 use App\Models\SpeakingAttempt;
 use App\Models\WritingAttempt;
+use App\Services\AcademicReadinessConsistencyService;
 use App\Services\BandCalculatorService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -96,6 +97,9 @@ class StageRunnerController extends Controller
                 'stageLog' => $stageLog,
                 'items' => $cycle->academicReadinessItems,
                 'tasks' => config('bandpulse.academic_tasks', []),
+                'academicRubric' => config('bandpulse.academic_rubric', []),
+                'indicatorMeta' => config('bandpulse.academic_indicators_meta', []),
+                'consistencyWarnings' => app(AcademicReadinessConsistencyService::class)->inspect($cycle),
                 'assignedSet' => $assignmentsBySkill->get('academic')?->questionSet,
                 'readinessSummary' => $this->calculator->calculateAcademicReadiness($cycle->academicReadinessItems),
                 'benchmark' => (float) config('bandpulse.academic_readiness_benchmark', 4.0),
@@ -663,6 +667,16 @@ class StageRunnerController extends Controller
                 throw ValidationException::withMessages([
                     "items.{$key}.score_1_to_5" => "Skor 1–5 wajib diisi untuk indikator {$label}.",
                 ]);
+            }
+
+            if ($score >= 4) {
+                $artifactText = trim((string) ($data['task_artifact_text'] ?? ''));
+                $artifactRef = trim((string) ($data['artifact_ref'] ?? ''));
+                if (mb_strlen($artifactText) < 20 && $artifactRef === '') {
+                    throw ValidationException::withMessages([
+                        "items.{$key}.task_artifact_text" => "Skor {$score}/5 untuk {$label} wajib menyertakan bukti teks (min. 20 karakter) atau referensi file lokal.",
+                    ]);
+                }
             }
 
             AcademicReadinessItem::query()->updateOrCreate(
